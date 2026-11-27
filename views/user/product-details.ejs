@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %></title>
+    <link rel="stylesheet" href="/css/navbar.css">
     <link rel="stylesheet" href="/css/product-details.css">
 </head>
 <body>
 
-    <!-- Include Navbar Here -->
+    <%- include('partials/navbar') %>
 
     <div class="details-container">
         
@@ -81,10 +82,13 @@
 
                 <!-- Hidden form to handle Add to Cart  -->
                 <form action="/cart/add" method="POST" id="addToCartForm">
-                    <input type="hidden" name="productId" value="<%= product._id %>">
-                    <input type="hidden" name="variantId" value="<%= variant._id %>">
+                    <input type="hidden" name="productId" id="productIdInput" value="<%= product._id %>">
+                    <input type="hidden" name="variantId" id="variantIdInput" value="<%= variant._id %>">
                     <input type="hidden" name="selectedSize" id="selectedSizeInput" required>
                     
+                    <!-- Alert message container for instant feedback without redirecting -->
+                    <div id="cartAlert" style="display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;"></div>
+
                     <!-- Disable if out of stock -->
                     <% if (totalStock > 0) { %>
                         <button type="button" onclick="submitCart()" class="add-to-cart-btn btn-active" id="cartBtn">Add to Cart</button>
@@ -147,16 +151,98 @@
             document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
             element.classList.add('selected');
             document.getElementById('selectedSizeInput').value = size;
+            const alertBox = document.getElementById('cartAlert');
+            if (alertBox) alertBox.style.display = 'none';
         }
 
-        // Cart Submission Validation
-        function submitCart() {
+        let isAddingToCart = false;
+
+        function showCartAlert(message, isSuccess = true) {
+            const alertBox = document.getElementById('cartAlert');
+            if (!alertBox) return;
+
+            alertBox.style.display = 'block';
+            if (isSuccess) {
+                alertBox.style.backgroundColor = '#1a2a1a';
+                alertBox.style.color = '#44cc44';
+                alertBox.style.border = '1px solid #114411';
+            } else {
+                alertBox.style.backgroundColor = '#2a1a1a';
+                alertBox.style.color = '#ff4444';
+                alertBox.style.border = '1px solid #441111';
+            }
+            alertBox.innerHTML = message;
+
+            clearTimeout(window.cartAlertTimeout);
+            window.cartAlertTimeout = setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 5000);
+        }
+
+        // Cart Submission (AJAX - stays on product page without navigating directly to cart)
+        async function submitCart() {
+            if (isAddingToCart) return;
+
             const size = document.getElementById('selectedSizeInput').value;
             if (!size) {
-                alert('Please select a size before adding to cart.');
+                showCartAlert('⚠️ Please select a size before adding to cart.', false);
                 return;
             }
-            document.getElementById('addToCartForm').submit();
+
+            const productId = document.getElementById('productIdInput').value;
+            const variantId = document.getElementById('variantIdInput').value;
+            const cartBtn = document.getElementById('cartBtn');
+
+            isAddingToCart = true;
+            const originalText = cartBtn.textContent;
+            cartBtn.disabled = true;
+            cartBtn.textContent = 'Adding to Cart...';
+
+            try {
+                const response = await fetch('/cart/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        productId,
+                        variantId,
+                        selectedSize: Number(size)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.status === 401 || data.redirect) {
+                    window.location.href = data.redirect || '/login';
+                    return;
+                }
+
+                if (data.success) {
+                    cartBtn.style.backgroundColor = '#2e7d32';
+                    cartBtn.textContent = '✓ Added to Cart!';
+                    showCartAlert(`✅ ${data.message || 'Product added to cart!'} <a href="/cart" style="color: #ff6b35; text-decoration: underline; margin-left: 8px; font-weight: 700;">View Cart →</a>`, true);
+
+                    setTimeout(() => {
+                        cartBtn.style.backgroundColor = '';
+                        cartBtn.textContent = originalText;
+                        cartBtn.disabled = false;
+                        isAddingToCart = false;
+                    }, 2200);
+                } else {
+                    showCartAlert(`⚠️ ${data.message || 'Could not add to cart.'}`, false);
+                    cartBtn.textContent = originalText;
+                    cartBtn.disabled = false;
+                    isAddingToCart = false;
+                }
+            } catch (err) {
+                console.error('Error adding to cart:', err);
+                showCartAlert('⚠️ Something went wrong. Please try again.', false);
+                cartBtn.textContent = originalText;
+                cartBtn.disabled = false;
+                isAddingToCart = false;
+            }
         }
     </script>
 </body>

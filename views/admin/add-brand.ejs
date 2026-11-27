@@ -24,7 +24,7 @@
         <div class="error-msg"><%= errors.general %></div>
       <% } %>
 
-      <form action="/admin/brands/add" method="POST" enctype="multipart/form-data">
+      <form action="/admin/brands/add" method="POST" enctype="multipart/form-data" id="addBrandForm" onsubmit="event.preventDefault(); submitBrandForm();">
 
         <div class="form-card">
 
@@ -35,6 +35,7 @@
               <input
                 type="text"
                 name="name"
+                id="brandName"
                 placeholder="eg: Nike"
                 value="<%= typeof formData !== 'undefined' ? formData.name || '' : '' %>"
                 oninput="generateSlug(this.value)"
@@ -48,7 +49,14 @@
             <div class="form-group">
               <label>BRAND SLUG (AUTO-GENERATED)</label>
               <div class="slug-wrap">
-                <input type="text" name="slug" id="brandSlug" placeholder="brand-slug" readonly/>
+                <input
+                  type="text"
+                  name="slug"
+                  id="brandSlug"
+                  placeholder="brand-slug"
+                  value="<%= typeof formData !== 'undefined' ? formData.slug || '' : '' %>"
+                  readonly
+                />
                 <span class="slug-lock">🔒</span>
               </div>
             </div>
@@ -59,6 +67,7 @@
             <label>DESCRIPTION</label>
             <textarea
               name="description"
+              id="brandDescription"
               rows="4"
               placeholder="Brief description about the brand..."
             ><%= typeof formData !== 'undefined' ? formData.description || '' : '' %></textarea>
@@ -70,9 +79,9 @@
           <!-- Status -->
           <div class="form-group">
             <label>BRAND STATUS</label>
-            <select name="isActive">
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+            <select name="isActive" id="brandStatus">
+              <option value="true" <%= typeof formData !== 'undefined' && formData.isActive === 'false' ? '' : 'selected' %>>Active</option>
+              <option value="false" <%= typeof formData !== 'undefined' && formData.isActive === 'false' ? 'selected' : '' %>>Inactive</option>
             </select>
           </div>
 
@@ -81,6 +90,14 @@
         <!-- Brand Logo -->
         <div class="form-card" style="margin-top: 20px;">
           <h3 class="form-card-title">BRAND LOGO</h3>
+
+          <!-- Dedicated Brand Image Error Container -->
+          <div class="field-error" id="brandImageError" style="margin-bottom: 10px;">
+            <% if (typeof errors !== 'undefined' && (errors.image || errors.logo)) { %>
+              <%= errors.image || errors.logo %>
+            <% } %>
+          </div>
+
           <div class="image-upload-area" onclick="document.getElementById('brandLogo').click()">
             <img src="/images/icons/upload.svg" width="40" height="40" alt="Upload" id="uploadIcon"/>
             <img id="imagePreview" src="" alt="Preview" style="display:none; max-width:200px; border-radius:8px;"/>
@@ -95,14 +112,11 @@
               onchange="previewImage(this)"
             />
           </div>
-          <% if (typeof errors !== 'undefined' && errors.logo) { %>
-            <span class="field-error"><%= errors.logo %></span>
-          <% } %>
         </div>
 
         <div class="form-actions" style="margin-top: 20px;">
           <a href="/admin/brands" class="btn-cancel">Cancel</a>
-          <button type="submit" class="btn-primary">PUBLISH →</button>
+          <button type="button" class="btn-primary" id="brandSubmitBtn" onclick="submitBrandForm()">PUBLISH →</button>
         </div>
 
       </form>
@@ -120,6 +134,9 @@
     }
 
     function previewImage(input) {
+      const err = document.getElementById("brandImageError");
+      if (err) err.textContent = "";
+
       if (input.files && input.files[0]) {
         const reader = new FileReader();
         reader.onload = (e) => {

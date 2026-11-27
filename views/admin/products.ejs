@@ -25,9 +25,12 @@
         <a href="/admin/products/add" class="btn-primary">+ Add New Product</a>
       </div>
 
-      <!-- Success Message (Fires after adding a product) -->
-      <% if (typeof success !== 'undefined' && success) { %>
+      <!-- Success/Error Messages -->
+      <% if (typeof success !== 'undefined' && success && (typeof success === 'string' ? success.trim() : success.length > 0)) { %>
         <div class="success-msg"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error && (typeof error === 'string' ? error.trim() : error.length > 0)) { %>
+        <div class="error-msg"><%= Array.isArray(error) ? error.join(', ') : error %></div>
       <% } %>
 
       <!-- Search Bar -->

@@ -25,7 +25,7 @@
         <div class="error-msg"><%= errors.general %></div>
       <% } %>
 
-      <form action="/admin/categories/add" method="POST" enctype="multipart/form-data" id="categoryForm">
+      <form action="/admin/categories/add" method="POST" enctype="multipart/form-data" id="addCategoryForm" onsubmit="event.preventDefault(); submitCategoryForm();">
 
         <!-- Category Info Card -->
         <div class="form-card">
@@ -56,6 +56,7 @@
                   name="slug"
                   id="categorySlug"
                   placeholder="category-slug"
+                  value="<%= typeof formData !== 'undefined' ? formData.slug || '' : '' %>"
                   readonly
                 />
                 <span class="slug-lock">🔒</span>
@@ -68,9 +69,10 @@
             <label>SHORT DESCRIPTION</label>
             <textarea
               name="description"
+              id="categoryDescription"
               rows="4"
               placeholder="Performance footwear engineered for the court..."
-            ><%= typeof formData !== 'undefined' ? formData.description || '' : '' %></textarea>
+            ><%= typeof formData !== 'undefined' && formData.description ? formData.description : '' %></textarea>
             <% if (typeof errors !== 'undefined' && errors.description) { %>
               <span class="field-error"><%= errors.description %></span>
             <% } %>
@@ -79,17 +81,14 @@
           <!-- Status -->
           <div class="form-group">
             <label>CATEGORY STATUS</label>
-                <select name="isActive">
-            <option value="true"
-                <%= formData.isActive === "true" ? "selected" : "" %>>
+            <select name="isActive" id="categoryStatus">
+              <option value="true" <%= typeof formData !== 'undefined' && formData.isActive === 'false' ? '' : 'selected' %>>
                 Active
-            </option>
-
-            <option value="false"
-                <%= formData.isActive === "false" ? "selected" : "" %>>
+              </option>
+              <option value="false" <%= typeof formData !== 'undefined' && formData.isActive === 'false' ? 'selected' : '' %>>
                 Inactive
-            </option>
-        </select>
+              </option>
+            </select>
           </div>
 
         </div>
@@ -97,6 +96,13 @@
         <!-- Category Image Card -->
         <div class="form-card" style="margin-top: 20px;">
           <h3 class="form-card-title">CATEGORY MEDIA</h3>
+
+          <!-- Dedicated Category Image Error Container -->
+          <div class="field-error" id="categoryImageError" style="margin-bottom: 10px;">
+            <% if (typeof errors !== 'undefined' && errors.image) { %>
+              <%= errors.image %>
+            <% } %>
+          </div>
 
           <div class="image-upload-area" onclick="document.getElementById('categoryImage').click()">
             <img src="/images/icons/upload.svg" width="40" height="40" alt="Upload" id="uploadIcon"/>
@@ -112,15 +118,12 @@
               onchange="previewImage(this)"
             />
           </div>
-          <% if (typeof errors !== 'undefined' && errors.image) { %>
-            <span class="field-error"><%= errors.image %></span>
-          <% } %>
         </div>
 
         <!-- Form Actions -->
         <div class="form-actions" style="margin-top: 20px;">
           <a href="/admin/categories" class="btn-cancel">Cancel</a>
-          <button type="submit" class="btn-primary">PUBLISH →</button>
+          <button type="button" class="btn-primary" id="categorySubmitBtn" onclick="submitCategoryForm()">PUBLISH →</button>
         </div>
 
       </form>
@@ -143,6 +146,9 @@
 
     // Image preview
     function previewImage(input) {
+      const err = document.getElementById("categoryImageError");
+      if (err) err.textContent = "";
+
       if (input.files && input.files[0]) {
         const reader = new FileReader();
         reader.onload = (e) => {

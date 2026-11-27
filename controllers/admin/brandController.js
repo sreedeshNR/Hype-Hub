@@ -54,7 +54,7 @@ const postAddBrand = async (req, res, next) => {
             return res.status(400).render("admin/add-brand", {
                 title: "Add Brand",
                 admin: req.session.admin,
-                errors: { general: req.uploadError },
+                errors: { general: req.uploadError, image: req.uploadError },
                 formData: req.body,
                 layout: false,
             });
@@ -133,7 +133,7 @@ const postEditBrand = async (req, res, next) => {
                 title: "Edit Brand",
                 admin: req.session.admin,
                 brand,
-                errors: { general: req.uploadError },
+                errors: { general: req.uploadError, image: req.uploadError },
                 layout: false,
             });
         }

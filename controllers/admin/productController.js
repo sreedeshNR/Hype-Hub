@@ -2,12 +2,14 @@ const productService = require("../../services/admin/productService")
 const brandService = require("../../services/admin/brandService")
 const categoryService = require("../../services/admin/categoryService")
 const { validateProduct, validateVariant} = require('../../utils/validate')
+const Category = require("../../models/Category")
+const Brand = require("../../models/Brand")
 
 
 const getProducts = async(req,res,next)=>{
     try{
         const page = Number(req.query.page) || 1
-        const limit = 10;
+        const limit = 5;
         const search = req.query.search || ''
 
         let query = { isDeleted: false};
@@ -61,6 +63,10 @@ const getAddProduct = async(req,res,next)=>{
 
 const postAddProduct = async(req,res,next)=>{
     try{
+
+        console.log("🚀 PUBLISH BUTTON CLICKED!");
+        console.log("BODY DATA:", req.body);
+        console.log("FILES RECEIVED:", req.files?.length || 0);
         const {
             productName, slug, categoryId, brandId, gender, description, color, regularPrice, salePrice,
             size, quantity
@@ -174,14 +180,42 @@ const getEditProduct = async(req,res,next)=>{
         const categoryData = await categoryService.getAllCategories({ status: "active", page: 1, limit: 100})
         const brandData = await brandService.getAllBrands({status: "active", page: 1, limit: 100})
 
+        let categories = categoryData.categories || [];
+        let brands = brandData.brands || [];
+
+        if (product && product.categoryId) {
+            const catIdStr = String(product.categoryId._id || product.categoryId);
+            if (!categories.some(c => String(c._id) === catIdStr)) {
+                const currentCat = await Category.findById(catIdStr).lean();
+                if (currentCat) {
+                    categories.unshift({
+                        ...currentCat,
+                        name: currentCat.name + (currentCat.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                    });
+                }
+            }
+        }
+
+        if (product && product.brandId) {
+            const brandIdStr = String(product.brandId._id || product.brandId);
+            if (!brands.some(b => String(b._id) === brandIdStr)) {
+                const currentBrand = await Brand.findById(brandIdStr).lean();
+                if (currentBrand) {
+                    brands.unshift({
+                        ...currentBrand,
+                        name: currentBrand.name + (currentBrand.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                    });
+                }
+            }
+        }
 
         res.status(200).render("admin/edit-product",{
             title: "Edit Product",
             admin: req.session.admin,
             product: product,
             variant: variant,
-            categories: categoryData.categories || [],
-            brands: brandData.brands || [],
+            categories: categories,
+            brands: brands,
             errors: {},
             layout: false,
         })
@@ -212,16 +246,18 @@ const postEditProduct = async(req,res,next) =>{
         }
 
         let parsedExistingImages = [];
-        try{
-            if(existingImages) parsedExistingImages = JSON.parse(existingImages);
-        }catch(e){
-            console.log("Error parsing existing images");
-            
+
+        if (existingImages) {
+            parsedExistingImages = existingImages
+                .split(",")
+                .map(url => url.trim())
+                .filter(Boolean);
         }
 
         const newUploadImages = req.files ? req.files.map(file => file.path) : [];
 
         const finalImages = [...parsedExistingImages,...newUploadImages];
+
 
         const productData = { productName, categoryId, brandId, gender, description};
         const variantData = { color, regularPrice, salePrice, sizes: formattedSizes, images: finalImages};
@@ -234,13 +270,42 @@ const postEditProduct = async(req,res,next) =>{
             const categoryData = await categoryService.getAllCategories({status:"active", page:1, limit: 100})
             const brandData = await brandService.getAllBrands({status:"active",page: 1, limit:100})
 
+            let categories = categoryData.categories || [];
+            let brands = brandData.brands || [];
+
+            if (categoryId) {
+                const catIdStr = String(categoryId._id || categoryId);
+                if (!categories.some(c => String(c._id) === catIdStr)) {
+                    const currentCat = await Category.findById(catIdStr).lean();
+                    if (currentCat) {
+                        categories.unshift({
+                            ...currentCat,
+                            name: currentCat.name + (currentCat.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                        });
+                    }
+                }
+            }
+
+            if (brandId) {
+                const brandIdStr = String(brandId._id || brandId);
+                if (!brands.some(b => String(b._id) === brandIdStr)) {
+                    const currentBrand = await Brand.findById(brandIdStr).lean();
+                    if (currentBrand) {
+                        brands.unshift({
+                            ...currentBrand,
+                            name: currentBrand.name + (currentBrand.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                        });
+                    }
+                }
+            }
+
             return res.status(400).render("admin/edit-product",{
                 title: "Edit Product",
-                amdin: req.session.admin,
+                admin: req.session.admin,
                 product: { ...productData, _id: productId},
                 variant: { ...variantData, _id: variantId},
-                categories: categoryData.categories || [],
-                brands: brandData.brands || [],
+                categories: categories,
+                brands: brands,
                 errors,
                 layout: false,
             })
@@ -257,20 +322,48 @@ const postEditProduct = async(req,res,next) =>{
             const categoryData = await categoryService.getAllCategories({status: "active", page:1, limit: 100})
             const brandData = await brandService.getAllBrands({ status: "active", page: 1, limit: 100})
 
+            let categories = categoryData.categories || [];
+            let brands = brandData.brands || [];
+
+            if (req.body && req.body.categoryId) {
+                const catIdStr = String(req.body.categoryId._id || req.body.categoryId);
+                if (!categories.some(c => String(c._id) === catIdStr)) {
+                    const currentCat = await Category.findById(catIdStr).lean();
+                    if (currentCat) {
+                        categories.unshift({
+                            ...currentCat,
+                            name: currentCat.name + (currentCat.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                        });
+                    }
+                }
+            }
+
+            if (req.body && req.body.brandId) {
+                const brandIdStr = String(req.body.brandId._id || req.body.brandId);
+                if (!brands.some(b => String(b._id) === brandIdStr)) {
+                    const currentBrand = await Brand.findById(brandIdStr).lean();
+                    if (currentBrand) {
+                        brands.unshift({
+                            ...currentBrand,
+                            name: currentBrand.name + (currentBrand.isDeleted ? ' (Deleted)' : ' (Inactive)')
+                        });
+                    }
+                }
+            }
 
             return res.status(400).render("admin/edit-product",{
                 title: "Edit Product",
                 admin: req.session.admin,
                 product: {...req.body, _id: req.params.id},
                 variant: {...req.body, _id: req.body.variantId},
-                categories: categoryData.categories || [],
-                brands: brandData.brands || [],
+                categories: categories,
+                brands: brands,
                 errors: { productName: "Another product with this name already exists."},
                 layout: false,
             })
-
-            next(error);
         }
+
+        next(error);
     }
 }
 

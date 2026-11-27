@@ -25,7 +25,9 @@ body {
   flex-direction: column;
   padding: 30px 20px;
   position: fixed;
-  height: 100vh;
+  top: 64px;
+  height: calc(100vh - 64px);
+  z-index: 90;
 }
 
 .sidebar-brand {
@@ -467,6 +469,20 @@ body {
   color: #ff6b35;
 }
 
+.address-actions a img,
+.address-actions button img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.85);
+  transition: all 0.2s;
+}
+
+.address-actions a:hover img,
+.address-actions button:hover img {
+  filter: invert(53%) sepia(87%) saturate(1450%) hue-rotate(342deg) brightness(101%) contrast(101%);
+}
+
 .address-card h3 {
   font-size: 16px;
   font-weight: 700;
@@ -543,9 +559,14 @@ body {
 }
 
 .type-option svg,
-.type-option img {
+.type-option img,
+.profile-top-info p img,
+.info-card h3 img,
+.avatar-upload-btn img {
   width: 14px;
   height: 14px;
+  vertical-align: middle;
+  filter: brightness(0) invert(0.92);
 }
 
 .type-option input[type="radio"]:checked + span {
@@ -587,6 +608,7 @@ body {
     width: 100%;
     height: auto;
     position: relative;
+    top: auto;
     flex-direction: row;
     flex-wrap: wrap;
     padding: 16px;

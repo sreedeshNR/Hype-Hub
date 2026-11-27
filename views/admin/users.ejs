@@ -16,10 +16,13 @@
       <h2 class="page-title">User Management</h2>
       <p class="page-subtitle">Manage all registered users.</p>
 
-<!-- Success Message -->
-  <% if (success) { %>
-    <div class="success-msg" id="adminSuccess"><%= success %></div>
-  <% } %>
+      <!-- Success/Error Messages -->
+      <% if (typeof success !== 'undefined' && success && (typeof success === 'string' ? success.trim() : success.length > 0)) { %>
+        <div class="success-msg" id="adminSuccess"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error && (typeof error === 'string' ? error.trim() : error.length > 0)) { %>
+        <div class="error-msg"><%= Array.isArray(error) ? error.join(', ') : error %></div>
+      <% } %>
 
       <!-- Search Bar -->
       <div class="search-bar">

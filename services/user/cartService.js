@@ -21,19 +21,26 @@ const getCart = async (userId) => {
             item.errorMsg = "Product is currently unavailable";
         } else {
             const variant = await Variant.findById(item.variantId).lean();
-            if (variant) {
+            if (!variant) {
+                item.isDisabled = true;
+                item.errorMsg = "Product variant is unavailable";
+            } else {
                 const activePrice = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
-                const sizeData = variant.sizes.find(s => s.size === item.size);
+                const sizeData = variant.sizes ? variant.sizes.find(s => s.size === item.size) : null;
                 
-                if (!sizeData || sizeData.quantity < item.quantity) {
+                item.price = activePrice;
+                item.image = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
+                item.color = variant.color;
+                item.maxStock = sizeData ? sizeData.quantity : 0;
+
+                if (!sizeData || sizeData.quantity < 1) {
                     item.isDisabled = true;
-                    item.errorMsg = "Out of stock or insufficient quantity";
+                    item.errorMsg = "Out of stock";
+                } else if (sizeData.quantity < item.quantity) {
+                    item.isDisabled = true;
+                    item.errorMsg = `Only ${sizeData.quantity} left in stock`;
                 } else {
                     item.isDisabled = false;
-                    item.price = activePrice;
-                    item.image = variant.images[0];
-                    item.color = variant.color;
-                    item.maxStock = sizeData.quantity; // To restrict incrementing
                     cartTotal += (activePrice * item.quantity);
                 }
             }
@@ -97,15 +104,16 @@ const updateQuantity = async (userId, itemId, action) => {
     if (!item) throw { status: 404, message: "Item not found in cart" };
 
     const variant = await Variant.findById(item.variantId).lean();
+    if (!variant) throw { status: 404, message: "Variant not found" };
     const sizeInfo = variant.sizes.find(s => s.size === item.size);
     const availableStock = sizeInfo ? sizeInfo.quantity : 0;
 
     if (action === 'increment') {
         if (item.quantity >= MAX_QTY_PER_ITEM) {
-            throw { status: 400, message: `Maximum limit of ${MAX_QTY_PER_ITEM} reached.` };
+            throw { status: 400, message: `Maximum limit of ${MAX_QTY_PER_ITEM} reached for this item.` };
         }
         if (item.quantity >= availableStock) {
-            throw { status: 400, message: "No more stock available." };
+            throw { status: 400, message: "No more stock available for this size." };
         }
         item.quantity += 1;
     } else if (action === 'decrement') {
@@ -114,10 +122,24 @@ const updateQuantity = async (userId, itemId, action) => {
         } else {
             throw { status: 400, message: "Quantity cannot be less than 1." };
         }
+    } else {
+        throw { status: 400, message: "Invalid action." };
     }
 
     await cart.save();
-    return true;
+
+    const fullCart = await getCart(userId);
+    const updatedItem = fullCart.items.find(i => i._id.toString() === itemId);
+
+    return {
+        itemQuantity: updatedItem ? updatedItem.quantity : item.quantity,
+        itemPrice: updatedItem ? updatedItem.price : 0,
+        itemTotal: updatedItem ? ((updatedItem.price || 0) * updatedItem.quantity) : 0,
+        maxStock: updatedItem ? (updatedItem.maxStock || availableStock) : availableStock,
+        cartTotal: fullCart.cartTotal,
+        totalItems: fullCart.items.reduce((sum, i) => sum + (i.quantity || 1), 0),
+        cartCount: fullCart.items.length
+    };
 };
 
 const removeItem = async (userId, itemId) => {

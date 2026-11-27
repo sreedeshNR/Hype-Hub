@@ -20,8 +20,8 @@
       <h2>Welcome Back</h2>
       <p class="subtitle">Sign in to access the admin dashboard.</p>
 
-      <% if (error) { %>
-        <div class="error-msg"><%= error %></div>
+      <% if (typeof error !== 'undefined' && error && (typeof error === 'string' ? error.trim() : error.length > 0)) { %>
+        <div class="error-msg"><%= Array.isArray(error) ? error.join(', ') : error %></div>
       <% } %>
 
       <form action="/admin/login" method="POST" id="loginForm">

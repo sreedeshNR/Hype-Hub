@@ -49,75 +49,56 @@ const  getAddCategory = (req,res)=>{
     });
 }
 
+
 const postAddCategory = async(req,res,next)=>{
     try{
         const { name, description, isActive} = req.body;
-
-                console.log("Controller started");
-                console.log(req.body);
-                console.log(req.file);
-
-        if (req.uploadError) {
-            return res.status(400).render("admin/add-category", {
-                title: "Add Category",
-                admin: req.session.admin,
-                errors: { general: req.uploadError },
-                formData: req.body,
-                layout: false,
-            });
-            }
 
         const errors = validateCategory({
             name,
             description,
         })
 
-        console.log(errors);
-
-         if (!req.file) {
-             errors.image = "Category image is required.";
-         }
+        if(req.uploadError){
+            errors.image = req.uploadError;
+        }else if(!req.file){
+            errors.image = "Category image is required."
+        }
 
         if(Object.keys(errors).length > 0){
             return res.status(400).render("admin/add-category",{
                 title: "Add Category",
-                admin: req.session.admin,
+                admin:req.session.admin,
                 errors,
                 formData : req.body,
-                layout : false,
-            })
+                layout: false,
+            });
         }
-
-
 
         await categoryService.addCategory({
             name,
             description,
-            image: req.file? req.file.path : "",
-            isActive: isActive === "true",
+            image: req.file ? req.file.path : "",
+            isActive : isActive === "true",
         })
 
-        console.log("Category saved");
-
-        req.session.adminSuccess = "Category added successfully"
+        req.session.adminSuccess = "Category added successfully."
 
         res.redirect("/admin/categories")
-    
     }catch(error){
-
-        if(error.status === 409){
+        if(error.status === 409 || error.code === 11000){
             return res.status(400).render("admin/add-category",{
-                title: "Add Category",
+                title:"Add Category",
                 admin: req.session.admin,
                 errors: {
-                    name: error.message,
+                    name: error.message || "A category with this name or slug already exists.",
                 },
                 formData: req.body,
                 layout: false,
             });
         }
 
-        next(error);
+        next(error)
     }
 }
 
@@ -157,6 +138,7 @@ const postEditCategory = async(req,res,next)=>{
                 category,
                 errors: {
                     general: req.uploadError,
+                    image: req.uploadError,
                 },
                 layout: false,
             })
@@ -196,7 +178,7 @@ const postEditCategory = async(req,res,next)=>{
     }catch(error){
 
             console.log("ERROR:", error);
-        if(error.status === 409){
+        if(error.status === 409 || error.code === 11000){
             const category = await categoryService.getCategoryById(req.params.id)
 
             category.name = req.body.name
@@ -208,7 +190,7 @@ const postEditCategory = async(req,res,next)=>{
                 admin: req.session.admin,
                 category,
                 errors: {
-                    name: error.message,
+                    name: error.message || "A category with this name or slug already exists.",
                 },
                 layout: false,
             })

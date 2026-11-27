@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %></title>
+    <link rel="stylesheet" href="/css/navbar.css">
     <link rel="stylesheet" href="/css/cart.css">
 </head>
 <body>
 
-    <!-- Include Navbar Here -->
+    <%- include('partials/navbar') %>
 
     <div class="cart-container">
         
@@ -16,7 +17,22 @@
         <div class="cart-items-section">
             <div class="cart-header">
                 <h1>Your Cart</h1>
-                <span style="color: #888;"><%= cart.length %> Items</span>
+                <span id="cart-items-count" style="color: #888;"><%= cart.length %> Items</span>
+            </div>
+
+            <% if (typeof success !== 'undefined' && success && (typeof success === 'string' ? success.trim() : success.length > 0)) { %>
+                <div id="flash-success" style="background-color: #1a2a1a; color: #44cc44; padding: 12px 20px; border-radius: 8px; border: 1px solid #114411; margin-bottom: 20px; font-size: 13px; font-weight: 700; letter-spacing: 1px;">
+                    ✅ <%= success %>
+                </div>
+            <% } %>
+
+            <% if (typeof error !== 'undefined' && error && (typeof error === 'string' ? error.trim() : error.length > 0)) { %>
+                <div id="flash-error" style="background-color: #2a1a1a; color: #ff4444; padding: 12px 20px; border-radius: 8px; border: 1px solid #441111; margin-bottom: 20px; font-size: 13px; font-weight: 700; letter-spacing: 1px;">
+                    ⚠️ <%= error %>
+                </div>
+            <% } %>
+
+            <div id="cart-error" style="display: none; background-color: #2a1a1a; color: #ff4444; padding: 12px 20px; border-radius: 8px; border: 1px solid #441111; margin-bottom: 20px; font-size: 13px; font-weight: 700; letter-spacing: 1px;">
             </div>
 
             <% let hasDisabledItems = false; %>
@@ -41,13 +57,13 @@
                         <div class="item-price">₹<%= item.price || 0 %></div>
 
                         <div class="qty-controls">
-                            <button type="button" class="qty-btn" 
+                            <button type="button" class="qty-btn" id="dec-btn-<%= item._id %>"
                                 onclick="updateQty('<%= item._id %>', 'decrement')"
                                 <%= item.isDisabled || item.quantity <= 1 ? 'disabled' : '' %>>-</button>
                             
                             <span class="qty-display" id="qty-<%= item._id %>"><%= item.quantity %></span>
                             
-                            <button type="button" class="qty-btn" 
+                            <button type="button" class="qty-btn" id="inc-btn-<%= item._id %>"
                                 onclick="updateQty('<%= item._id %>', 'increment')"
                                 <%= item.isDisabled || item.quantity >= 5 || item.quantity >= item.maxStock ? 'disabled' : '' %>>+</button>
                         </div>
@@ -56,13 +72,13 @@
                             ₹<%= (item.price || 0) * item.quantity %>
                         </div>
 
-                        <a href="/cart/remove/<%= item._id %>" class="btn-remove" title="Remove from Cart">✕</a>
+                        <a href="/cart/remove/<%= item._id %>" class="btn-remove" onclick="handleRemoveItem(event, '<%= item._id %>')" title="Remove from Cart">✕</a>
                     </div>
                 <% }) %>
             <% } else { %>
                 <div style="text-align: center; padding: 50px; background: #1a1a24; border-radius: 12px;">
                     <h3 style="color: #888;">Your cart is currently empty.</h3>
-                    <a href="/shop" style="color: #4dabf7; text-decoration: none; margin-top: 10px; display: inline-block;">Continue Shopping</a>
+                    <a href="/shop" style="color: #ff6b35; text-decoration: none; margin-top: 10px; display: inline-block;">Continue Shopping</a>
                 </div>
             <% } %>
         </div>
@@ -84,39 +100,149 @@
                     <span id="cart-total">₹<%= cartTotal %></span>
                 </div>
 
-                <% if (cart.length === 0) { %>
-                    <button class="btn-checkout disabled">Cart is Empty</button>
-                <% } else if (hasDisabledItems) { %>
-                    <button class="btn-checkout disabled">Remove Unavailable Items to Checkout</button>
-                <% } else { %>
-                    <a href="/checkout" class="btn-checkout">Proceed to Checkout</a>
-                <% } %>
+                <div id="checkout-action-container">
+                    <% if (cart.length === 0) { %>
+                        <button class="btn-checkout disabled">Cart is Empty</button>
+                    <% } else if (hasDisabledItems) { %>
+                        <button class="btn-checkout disabled">Remove Unavailable Items to Checkout</button>
+                    <% } else { %>
+                        <a href="/checkout" class="btn-checkout">Proceed to Checkout</a>
+                    <% } %>
+                </div>
             </div>
         </div>
 
     </div>
 
     <script>
+        let activeRequests = {};
+
+        function showCartError(message) {
+            const errorDiv = document.getElementById('cart-error');
+            errorDiv.textContent = '⚠️ ' + message;
+            errorDiv.style.display = 'block';
+            
+            clearTimeout(window.cartErrorTimeout);
+            window.cartErrorTimeout = setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3500);
+        }
+
         async function updateQty(itemId, action) {
+            if (activeRequests[itemId]) return;
+            activeRequests[itemId] = true;
+
+            const decBtn = document.getElementById(`dec-btn-${itemId}`);
+            const incBtn = document.getElementById(`inc-btn-${itemId}`);
+            if (decBtn) decBtn.disabled = true;
+            if (incBtn) incBtn.disabled = true;
+
+            const errorDiv = document.getElementById('cart-error');
+            if (errorDiv) errorDiv.style.display = 'none';
+
             try {
                 const response = await fetch('/cart/update-quantity', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
                     body: JSON.stringify({ itemId, action })
                 });
 
                 const data = await response.json();
 
+                if (response.status === 401 || data.redirect) {
+                    window.location.href = data.redirect || '/login';
+                    return;
+                }
+
                 if (data.success) {
-                    window.location.reload(); 
+                    const qtyDisplay = document.getElementById(`qty-${itemId}`);
+                    if (qtyDisplay) qtyDisplay.textContent = data.itemQuantity;
+
+                    const totalDisplay = document.getElementById(`total-${itemId}`);
+                    if (totalDisplay) totalDisplay.textContent = `₹${data.itemTotal}`;
+
+                    const subtotal = document.getElementById('cart-subtotal');
+                    if (subtotal) subtotal.textContent = `₹${data.cartTotal}`;
+
+                    const total = document.getElementById('cart-total');
+                    if (total) total.textContent = `₹${data.cartTotal}`;
+
+                    if (decBtn) {
+                        decBtn.disabled = data.itemQuantity <= 1;
+                    }
+                    if (incBtn) {
+                        const maxLimit = data.maxStock !== undefined ? Math.min(5, data.maxStock) : 5;
+                        incBtn.disabled = data.itemQuantity >= maxLimit;
+                    }
                 } else {
-                    alert(data.message);
+                    showCartError(data.message || 'Could not update quantity.');
+                    const qtyDisplay = document.getElementById(`qty-${itemId}`);
+                    const currentQty = qtyDisplay ? parseInt(qtyDisplay.textContent) : 1;
+                    if (decBtn) decBtn.disabled = currentQty <= 1;
+                    if (incBtn) incBtn.disabled = currentQty >= 5;
                 }
             } catch (error) {
                 console.error("Error updating quantity:", error);
-                alert("Something went wrong. Please try again.");
+                showCartError("Something went wrong. Please try again.");
+                const qtyDisplay = document.getElementById(`qty-${itemId}`);
+                const currentQty = qtyDisplay ? parseInt(qtyDisplay.textContent) : 1;
+                if (decBtn) decBtn.disabled = currentQty <= 1;
+                if (incBtn) incBtn.disabled = currentQty >= 5;
+            } finally {
+                delete activeRequests[itemId];
             }
         }
+
+        async function handleRemoveItem(event, itemId) {
+            if (event) event.preventDefault();
+            try {
+                const response = await fetch(`/cart/remove/${itemId}`, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    const row = document.getElementById(`item-row-${itemId}`);
+                    if (row) row.remove();
+
+                    const itemCount = document.getElementById('cart-items-count');
+                    if (itemCount) itemCount.textContent = `${data.cartCount} Items`;
+
+                    const subtotal = document.getElementById('cart-subtotal');
+                    if (subtotal) subtotal.textContent = `₹${data.cartTotal}`;
+
+                    const total = document.getElementById('cart-total');
+                    if (total) total.textContent = `₹${data.cartTotal}`;
+
+                    if (data.cartCount === 0) {
+                        window.location.reload();
+                    } else {
+                        const remainingDisabled = document.querySelectorAll('.cart-item.disabled-item');
+                        const checkoutContainer = document.getElementById('checkout-action-container');
+                        if (checkoutContainer) {
+                            if (remainingDisabled.length === 0) {
+                                checkoutContainer.innerHTML = '<a href="/checkout" class="btn-checkout">Proceed to Checkout</a>';
+                            } else {
+                                checkoutContainer.innerHTML = '<button class="btn-checkout disabled">Remove Unavailable Items to Checkout</button>';
+                            }
+                        }
+                    }
+                } else {
+                    window.location.href = `/cart/remove/${itemId}`;
+                }
+            } catch (err) {
+                window.location.href = `/cart/remove/${itemId}`;
+            }
+        }
+
+        const flashSuccess = document.getElementById('flash-success');
+        if (flashSuccess) setTimeout(() => { flashSuccess.style.display = 'none'; }, 3500);
+        const flashError = document.getElementById('flash-error');
+        if (flashError) setTimeout(() => { flashError.style.display = 'none'; }, 3500);
     </script>
 </body>
 </html>

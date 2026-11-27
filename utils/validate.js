@@ -10,12 +10,6 @@ const validateRegister = (data) => {
     errors.fullName = "Name must be 3-50 letters only.";
   }
 
-  if (!data.username || data.username.trim() === "") {
-    errors.username = "Username is required.";
-  } else if (!/^[a-zA-Z0-9_]{3,20}$/.test(data.username.trim())) {
-    errors.username = "Username must be 3-20 chars, letters/numbers/underscore only.";
-  }
-
   if (!data.email || data.email.trim() === "") {
     errors.email = "Email is required.";
   } else if (!/^[\w.-]+@[\w.-]+\.\w{2,}$/.test(data.email.trim())) {
@@ -236,39 +230,47 @@ const validateProduct = (data)=>{
 }
 
 
-const validateVariant = (data) =>{
-  const errors = {}
+const validateVariant = (data) => {
+  const errors = {};
 
   if(!data.color || data.color.trim() === ""){
-    errors.color = "Color is required."
+    errors.color = "Color is required.";
   }
 
   if(data.regularPrice === undefined || data.regularPrice === "" || Number(data.regularPrice) <= 0){
-      errors.regularPrice = "Regular price must be greater than 0."
+      errors.regularPrice = "Regular price must be greater than 0.";
   }
 
   if(data.salePrice === undefined || data.salePrice === "" || Number(data.salePrice) <= 0){
-    errors.salePrice = "Sale price must be greater than 0"
+    errors.salePrice = "Sale price must be greater than 0.";
   }
 
   if(Number(data.salePrice) > Number(data.regularPrice)){
-    errors.salePrice = "Sale price cannot be greater than regular price."
+    errors.salePrice = "Sale price cannot be greater than regular price.";
   }
 
   if(!Array.isArray(data.sizes) || data.sizes.length === 0){
-    errors.sizes = "Add at least one sizes."
-  }else {
+    errors.sizes = "Add at least one size.";
+  } else {
+    // Check for empty, NaN, out-of-bounds sizes (30-50), and negative quantities
     const invalidSize = data.sizes.some(s =>
-      s.size === "" || isNaN(s.size) || s.quantity === "" || isNaN(s.quantity) || Number(s.quantity) < 0
-    )
+      s.size === "" || 
+      isNaN(s.size) || 
+      Number(s.size) < 30 ||  // Stops sizes like 1 or -5
+      Number(s.size) > 50 ||  // Stops sizes like 99
+      s.quantity === "" || 
+      isNaN(s.quantity) || 
+      Number(s.quantity) < 0  // Stops negative stock
+    );
 
     if(invalidSize){
-      errors.size = "All sizes must have valid numbers and positive quantities.";
+      // Fixed the typo: 'errors.size' is now 'errors.sizes' to match your EJS perfectly!
+      errors.sizes = "Sizes must be valid EU sizes (30-50) and quantity cannot be negative.";
     }
   }
 
   if(!data.images || !Array.isArray(data.images) || data.images.length < 3){
-    errors.images = "You must upload a minimum of 3 images."
+    errors.images = "You must upload a minimum of 3 images.";
   }
 
   return errors;

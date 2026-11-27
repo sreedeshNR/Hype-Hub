@@ -13,7 +13,7 @@ body {
 /* Main Container */
 .auth-container {
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh - 64px);
 }
 
 /* Left Side */
@@ -98,6 +98,11 @@ body {
   border-radius: 6px;
   font-size: 13px;
   margin-bottom: 16px;
+}
+
+.error-msg:empty,
+.success-msg:empty {
+  display: none !important;
 }
 
 /* Google Button */

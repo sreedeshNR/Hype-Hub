@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/navbar.css">
     <link rel="stylesheet" href="/css/landing.css">
     <link rel="stylesheet" href="/css/shop.css">
 </head>
 <body>
 
-    <%- include('../../views/user/partials/navbar.ejs') %>    
+    <%- include('partials/navbar') %>    
     <div class="shop-container">
-        <!-- Task A.v: Combined form ensures search + sort + filter all submit together -->
         <form action="/shop" method="GET" id="shopForm" style="display: contents;">
             
             <!-- SIDEBAR FILTERS -->

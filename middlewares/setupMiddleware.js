@@ -32,10 +32,12 @@ const setupMiddleware = (app) => {
   app.use(flash());
 
   app.use((req, res, next) => {
-    res.locals.success = req.flash('success');
-    res.locals.error = req.flash('error');
+    const flashSuccess = req.flash('success');
+    const flashError = req.flash('error');
+    res.locals.success = flashSuccess.length > 0 ? (flashSuccess.length === 1 ? flashSuccess[0] : flashSuccess) : null;
+    res.locals.error = flashError.length > 0 ? (flashError.length === 1 ? flashError[0] : flashError) : null;
     next();
-});
+  });
 
   // Passport
   app.use(passport.initialize());

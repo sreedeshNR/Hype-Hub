@@ -11,39 +11,45 @@ const getRegister = (req,res)=>{
 }
 
 
-const postRegister = async(req,res,next) =>{
-  try{
-    const { fullName, username, email, phone, password, confirmPassword } = req.body;
+const postRegister = async (req, res, next) => {
+  try {
+    const { fullName, email, phone, password, confirmPassword } = req.body;
 
-    const errors = validateRegister({ fullName, username, email, phone, password, confirmPassword });
+    console.log("2. RUNNING VALIDATION");
+    // FIX: Removed 'username' from the validation arguments
+    const errors = validateRegister({ fullName, email, phone, password, confirmPassword });
     
-    if(Object.keys(errors).length > 0){
-      return res.status(400).render("user/auth/register",{
+    if (Object.keys(errors).length > 0) {
+      return res.status(400).render("user/auth/register", {
         title: "Register",
         errors,
-        formData: { fullName, username, email, phone },
+        formData: { fullName, email, phone },
         layout: false,
-      })
+      });
     }
 
-    try{
-      await authService.registerUser({ fullName, username, email, phone, password })
-    }catch(serviceError){
-      return res.status(serviceError.status || 400).render("user/auth/register",{
+    try {
+      console.log("3. SAVING USER TO DATABASE");
+      // FIX: Removed 'username' from the service call as well
+      await authService.registerUser({ fullName, email, phone, password });
+    } catch (serviceError) {
+      return res.status(serviceError.status || 400).render("user/auth/register", {
         title: "Register",
-        errors: { [serviceError.field]: serviceError.message},
-        formData: { fullName, username, email, phone },
+        errors: { [serviceError.field]: serviceError.message },
+        formData: { fullName, email, phone },
         layout: false
-      })
+      });
     }
 
-    try{
+    try {
+      console.log("4. SENDING OTP EMAIL");
       await authService.sendOtp(email);
-    }catch (emailError){
-      return res.status(400).render("user/auth/register",{
-        title:"Register",
-        errors:{ email: "Could not send OTP. Please check your email address."},
-        formData: { fullName , username, email, phone},
+    } catch (emailError) {
+      console.log("🚨 ACTUAL EMAIL ERROR:", emailError);
+      return res.status(400).render("user/auth/register", {
+        title: "Register",
+        errors: { email: "Could not send OTP. Please check your email address." },
+        formData: { fullName, email, phone },
         layout: false,
       });
     }
@@ -51,8 +57,9 @@ const postRegister = async(req,res,next) =>{
     req.session.otpEmail = email;
     res.redirect("/verify-otp");
 
-  }catch (error){
-    next(error)
+  } catch (error) {
+    console.error("Registration Error:", error);
+    next(error);
   }
 };
 

@@ -140,7 +140,11 @@ const deleteCategory = async(id)=>{
         throw{ status: 404, message: "Category not found."}
     }
 
+    const timestamp = Date.now();
+    category.name = `${category.name}-deleted-${timestamp}`;
+    category.slug = `${category.slug}-deleted-${timestamp}`;
     category.isDeleted = true;
+    category.isActive = false;
 
     await category.save();
 

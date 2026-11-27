@@ -44,7 +44,7 @@ const addProduct = async(productData, variantData) =>{
 
 
 
-const getAllProducts = async (query = {}, page = 1, limit = 10) =>{
+const getAllProducts = async (query = {}, page = 1, limit = 5) =>{
     const skip = (page - 1) * limit;
 
 
@@ -113,9 +113,9 @@ const getProductById = async(productId)=>{
 
 const updateProduct = async(productId, variantId, productData, variantData) =>{
 
-    const searchTerm = String(productData.productName).trim();
+    const searchTerm = String(productData.productName).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existingProduct = await Product.findOne({
-        productName: {$regex:`^${searchTerm}&`, $options: "i"},
+        productName: {$regex:`^${searchTerm}$`, $options: "i"},
         _id: { $ne: productId},
         isDeleted: false,
     })
@@ -126,23 +126,37 @@ const updateProduct = async(productId, variantId, productData, variantData) =>{
 
     const finalSlug = productData.productName.trim().toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g,"-")
 
-    await Product.findByIdAndUpdate(productId,{
-        productname: productData.productName.trim(),
+    await Product.findByIdAndUpdate(productId, {
+        productName: productData.productName.trim(),
         description: productData.description.trim(),
         slug: finalSlug,
-        categoryId: productData.variantId,
+        categoryId: productData.categoryId,
         brandId: productData.brandId,
         gender: productData.gender.toUpperCase(),
     });
 
-
-    await Variant.findByIdAndUpdate(variantId,{
-        color: variantData.color.trim(),
-        regularPrice: Number(variantData.regularPrice),
-        salePrice: Number(variantData.salePrice),
-        sizes: variantData.sizes,
-        images: variantData.images,
-    })
+    if (variantId) {
+        await Variant.findByIdAndUpdate(variantId, {
+            color: variantData.color.trim(),
+            regularPrice: Number(variantData.regularPrice),
+            salePrice: Number(variantData.salePrice),
+            sizes: variantData.sizes,
+            images: variantData.images,
+        });
+    } else {
+        await Variant.findOneAndUpdate(
+            { productId: productId },
+            {
+                productId: productId,
+                color: variantData.color.trim(),
+                regularPrice: Number(variantData.regularPrice),
+                salePrice: Number(variantData.salePrice),
+                sizes: variantData.sizes,
+                images: variantData.images,
+            },
+            { upsert: true, new: true }
+        );
+    }
 
     return true;
 }   

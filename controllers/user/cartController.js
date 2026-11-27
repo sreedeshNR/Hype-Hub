@@ -23,10 +23,27 @@ const addToCart = async (req, res, next) => {
 
         await cartService.addToCart(userId, productId, variantId, selectedSize);
         
+        const isAjax = req.xhr || req.headers.accept?.includes('application/json') || req.is('json');
+        if (isAjax) {
+            return res.status(200).json({ 
+                success: true, 
+                message: 'Product added to cart!' 
+            });
+        }
+
         req.flash('success', 'Product added to cart!');
-        res.redirect('/cart');
+        res.redirect('back');
     } catch (error) {
-        req.flash('error', error.message || 'Could not add to cart.');
+        const errorMsg = error.message || 'Could not add to cart.';
+        const isAjax = req.xhr || req.headers.accept?.includes('application/json') || req.is('json');
+        if (isAjax) {
+            return res.status(error.status || 400).json({ 
+                success: false, 
+                message: errorMsg 
+            });
+        }
+
+        req.flash('error', errorMsg);
         res.redirect('back');
     }
 };
@@ -36,10 +53,17 @@ const updateQuantity = async (req, res) => {
         const userId = req.session.user._id;
         const { itemId, action } = req.body; 
 
-        await cartService.updateQuantity(userId, itemId, action);
-        res.status(200).json({ success: true, message: "Quantity updated" });
+        const data = await cartService.updateQuantity(userId, itemId, action);
+        res.status(200).json({ 
+            success: true, 
+            message: "Quantity updated",
+            ...data
+        });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(error.status || 400).json({ 
+            success: false, 
+            message: error.message || "Failed to update quantity." 
+        });
     }
 };
 
@@ -49,8 +73,24 @@ const removeItem = async (req, res, next) => {
         const itemId = req.params.itemId;
 
         await cartService.removeItem(userId, itemId);
+
+        const isAjax = req.xhr || req.headers.accept?.includes('application/json') || req.is('json');
+        if (isAjax) {
+            const updatedCart = await cartService.getCart(userId);
+            return res.status(200).json({
+                success: true,
+                message: "Item removed from cart",
+                cartTotal: updatedCart.cartTotal,
+                cartCount: updatedCart.items.length
+            });
+        }
+
         res.redirect('/cart');
     } catch (error) {
+        const isAjax = req.xhr || req.headers.accept?.includes('application/json') || req.is('json');
+        if (isAjax) {
+            return res.status(error.status || 400).json({ success: false, message: error.message });
+        }
         next(error);
     }
 };

@@ -16,21 +16,16 @@ const registerUser = async({ fullName, username, email, phone, password})=>{
         throw { status :409, field: "email", message: "Email already registered"};
     }
 
-    const existingUsername = await User.findOne({ username, isVerified: true })
-
-    if(existingUsername){
-        throw { status : 409, field: "username", message: "Username already taken."}
-    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     if(existingUser && !existingUser.isVerified){
         await User.findOneAndUpdate(
             { email },
-            { fullName, username,phone, password: hashedPassword}
+            { fullName,phone, password: hashedPassword}
         )
     }else{
         await User.create({
-            fullName, username, email, phone,
+            fullName, email, phone,
             password: hashedPassword,
             isVerified: false,
         });

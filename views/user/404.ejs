@@ -3,14 +3,22 @@
 <head>
   <meta charset="UTF-8"/>
   <title>404 - HypeHub</title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
   <link rel="stylesheet" href="/css/auth.css"/>
   <style>
     body {
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
       min-height: 100vh;
       background: #0f0f0f;
+      margin: 0;
+    }
+    .error-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
     }
     .error-box {
       text-align: center;
@@ -37,11 +45,14 @@
   </style>
 </head>
 <body>
-  <div class="error-box">
-    <div class="error-code">404</div>
-    <h2>Page Not Found</h2>
-    <p>The page you're looking for doesn't exist.</p>
-    <a href="/">Go Home</a>
+  <%- include('partials/navbar') %>
+  <div class="error-wrapper">
+    <div class="error-box">
+      <div class="error-code">404</div>
+      <h2>Page Not Found</h2>
+      <p>The page you're looking for doesn't exist.</p>
+      <a href="/">Go Home</a>
+    </div>
   </div>
   <script src="/js/loader.js"></script>
 </body>

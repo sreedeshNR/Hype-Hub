@@ -113,6 +113,11 @@ body {
   margin-bottom: 16px;
 }
 
+.error-msg:empty,
+.success-msg:empty {
+  display: none !important;
+}
+
 /* ---- ADMIN LAYOUT ---- */
 .admin-container {
   display: flex;
@@ -164,15 +169,35 @@ body {
   transition: all 0.2s;
 }
 
+.nav-item img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  opacity: 0.9;
+  filter: brightness(0) invert(0.92);
+  transition: all 0.2s;
+}
+
 .nav-item:hover {
   background-color: #1a1a1a;
   color: #ffffff;
+}
+
+.nav-item:hover img {
+  opacity: 1;
+  filter: brightness(0) invert(1);
 }
 
 .nav-item.active {
   background-color: #1a1a1a;
   color: #ff6b35;
   border-left: 3px solid #ff6b35;
+}
+
+.nav-item.active img {
+  opacity: 1;
+  filter: invert(53%) sepia(87%) saturate(1450%) hue-rotate(342deg) brightness(101%) contrast(101%);
 }
 
 .sidebar-logout {
@@ -184,10 +209,26 @@ body {
   text-decoration: none;
   font-size: 13px;
   margin-top: 10px;
+  transition: all 0.2s;
+}
+
+.sidebar-logout img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  opacity: 0.85;
+  filter: brightness(0) invert(0.85);
+  transition: all 0.2s;
 }
 
 .sidebar-logout:hover {
   color: #ff4444;
+}
+
+.sidebar-logout:hover img {
+  opacity: 1;
+  filter: invert(41%) sepia(89%) saturate(2255%) hue-rotate(334deg) brightness(101%) contrast(101%);
 }
 
 /* Main Content */
@@ -605,6 +646,18 @@ body {
 
 .delete-btn:hover {
   border-color: #ff4444;
+}
+
+.action-btn img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.image-upload-area #uploadIcon {
+  filter: brightness(0) invert(0.9);
+  margin-bottom: 8px;
 }
 
 /* Pagination Info */
