@@ -35,8 +35,13 @@ const adminRoutes = require("./routes/admin/adminRoutes");
 const categoryRoutes = require("./routes/admin/categoryRoutes")
 const brandRoutes = require("./routes/admin/brandRoutes")
 const productRoutes = require("./routes/admin/productRoutes")
+const adminOrderRoutes = require("./routes/admin/orderRoutes")
+const inventoryRoutes = require("./routes/admin/inventoryRoutes")
 const userProductRoutes = require("./routes/user/productRoutes")
 const cartRoutes = require("./routes/user/cartRoutes")
+const wishlistRoutes = require("./routes/user/wishlistRoutes")
+const checkoutRoutes = require("./routes/user/checkoutRoutes")
+const orderRoutes = require("./routes/user/orderRoutes")
 
 const errorHandler = require("./middlewares/errorMiddleware");
 
@@ -52,9 +57,14 @@ app.use("/", adminRoutes);
 app.use("/", categoryRoutes);
 app.use("/", brandRoutes);
 app.use("/", productRoutes);
+app.use("/", adminOrderRoutes);
+app.use("/", inventoryRoutes);
 
 app.use("/", userProductRoutes)
 app.use("/", cartRoutes);
+app.use("/", wishlistRoutes);
+app.use("/", checkoutRoutes);
+app.use("/", orderRoutes);
 
 app.use(errorHandler)
 

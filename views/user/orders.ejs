@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Orders - HypeHub</title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <link rel="stylesheet" href="/css/profile.css"/>
+  <style>
+    .orders-search-bar {
+      display: flex;
+      gap: 10px;
+      margin: 18px 0 22px 0;
+      flex-wrap: wrap;
+    }
+    .orders-search-bar input {
+      flex: 1;
+      min-width: 240px;
+      padding: 12px 14px;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .orders-search-bar input:focus {
+      outline: none;
+      border-color: #ff6b35;
+    }
+    .btn-search {
+      padding: 12px 20px;
+      background: #ff6b35;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-search:hover { background: #e55a25; }
+    .btn-clear-search {
+      padding: 12px 16px;
+      background: #1a1a1a;
+      color: #aaaaaa;
+      border: 1px solid #333;
+      border-radius: 8px;
+      font-size: 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-clear-search:hover { color: #ffffff; border-color: #555; }
+    .orders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .order-card {
+      background: #161616;
+      border: 1px solid #242424;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      transition: border-color 0.2s;
+    }
+    .order-card:hover {
+      border-color: #ff6b35;
+    }
+    .order-id {
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+    .order-sub {
+      font-size: 13px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+    .order-items-preview {
+      font-size: 12px;
+      color: #777;
+    }
+    .order-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .order-amount {
+      font-size: 17px;
+      font-weight: 900;
+      color: #ff6b35;
+      min-width: 80px;
+      text-align: right;
+    }
+    .status-pill {
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: rgba(255, 107, 53, 0.14);
+      color: #ff6b35;
+      border: 1px solid rgba(255, 107, 53, 0.35);
+    }
+    .status-pill.delivered {
+      background: rgba(68, 204, 68, 0.14);
+      color: #44cc44;
+      border-color: rgba(68, 204, 68, 0.35);
+    }
+    .status-pill.cancelled {
+      background: rgba(255, 68, 68, 0.14);
+      color: #ff4444;
+      border-color: rgba(255, 68, 68, 0.35);
+    }
+    .status-pill.return {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffc107;
+      border-color: rgba(255, 193, 7, 0.35);
+    }
+    .btn-invoice-sm {
+      padding: 10px 14px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #ddd;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+    .btn-invoice-sm:hover {
+      border-color: #ff6b35;
+      color: #ff6b35;
+    }
+  </style>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <div class="profile-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="profile-main">
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="success-msg" id="successMsg"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg"><%= error %></div>
+      <% } %>
+
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">My Orders</h2>
+          <p class="page-subtitle">Track, manage, cancel, return, or download invoices for your orders.</p>
+        </div>
+        <a href="/shop" class="btn-primary">BROWSE SHOP</a>
+      </div>
+
+      <!-- Search Orders -->
+      <form action="/orders" method="GET" class="orders-search-bar">
+        <input
+          type="text"
+          name="search"
+          placeholder="Search by Order ID (e.g. HYP-...), product name, or status..."
+          value="<%= typeof search !== 'undefined' ? search : '' %>"
+        />
+        <button type="submit" class="btn-search">Search</button>
+        <% if (typeof search !== 'undefined' && search.trim() !== '') { %>
+          <a href="/orders" class="btn-clear-search">Clear</a>
+        <% } %>
+      </form>
+
+      <% if (orders.length === 0) { %>
+        <div class="empty-state">
+          <% if (typeof search !== 'undefined' && search.trim() !== '') { %>
+            <p>No orders matched "<%= search %>".</p>
+            <a href="/orders" class="btn-primary">Show All Orders</a>
+          <% } else { %>
+            <p>You haven't placed any orders yet.</p>
+            <a href="/shop" class="btn-primary">Start Shopping</a>
+          <% } %>
+        </div>
+      <% } else { %>
+        <div class="orders-list">
+          <% orders.forEach(order => { %>
+            <%
+              let pillClass = '';
+              if (order.orderStatus === 'Delivered') pillClass = 'delivered';
+              else if (order.orderStatus === 'Cancelled') pillClass = 'cancelled';
+              else if (order.orderStatus === 'Return Requested' || order.orderStatus === 'Returned') pillClass = 'return';
+            %>
+            <div class="order-card">
+              <div>
+                <div class="order-id"><%= order.orderId %></div>
+                <div class="order-sub">
+                  Ordered on <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                  &middot; <%= order.items.length %> <%= order.items.length === 1 ? 'item' : 'items' %>
+                  &middot; <%= order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod %>
+                </div>
+                <div class="order-items-preview">
+                  <%= order.items.map(i => `${i.productName} (UK ${i.size} × ${i.quantity})`).join(', ') %>
+                </div>
+              </div>
+
+              <div class="order-right">
+                <span class="status-pill <%= pillClass %>"><%= order.orderStatus %></span>
+                <span class="order-amount">₹<%= order.finalAmount %></span>
+                <a href="/orders/<%= order.orderId %>/invoice" class="btn-invoice-sm">Invoice PDF</a>
+                <a href="/orders/<%= order.orderId %>" class="btn-primary">View Details</a>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+</body>
+</html>

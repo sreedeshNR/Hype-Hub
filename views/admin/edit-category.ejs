@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Edit Category - HypeHub Admin</title>
   <link rel="stylesheet" href="/css/admin.css"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
 </head>
 <body>
 
@@ -101,18 +102,24 @@
             </div>
           <% } %>
 
-          <div class="image-upload-area" onclick="document.getElementById('categoryImage').click()">
+          <div class="image-upload-area" onclick="document.getElementById('rawCategoryImage').click()">
             <img src="/images/icons/upload.svg" width="40" height="40" alt="Upload" id="uploadIcon"/>
             <img id="imagePreview" src="" alt="Preview" style="display:none; max-width:200px; border-radius:8px;"/>
-            <p>Click to replace image</p>
-            <p class="upload-hint">SVG, PNG, JPG (max. 800×400px)</p>
+            <p>Click to replace & crop image</p>
+            <p class="upload-hint">JPG, PNG, WEBP (max. 2MB)</p>
+            <input
+              type="file"
+              id="rawCategoryImage"
+              accept="image/*"
+              style="display:none;"
+              onchange="openCategoryCropper(this)"
+            />
             <input
               type="file"
               name="image"
               id="categoryImage"
               accept="image/*"
               style="display:none;"
-              onchange="previewImage(this)"
             />
           </div>
 
@@ -129,7 +136,22 @@
     </div>
   </div>
 
+  <!-- Cropper Modal -->
+  <div class="modal-overlay" id="cropperModal">
+    <div class="cropper-modal">
+      <h3 style="margin-top:0; color:#fff;">Crop Category Image</h3>
+      <div class="cropper-container-box">
+        <img id="cropperImage" src="" style="max-width: 100%;">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeCategoryCropperModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="confirmCategoryCrop()">Crop & Save</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/loader.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
   <script src="/js/main.js"></script>
   <script>
     function generateSlug(name) {
@@ -139,23 +161,6 @@
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-");
       document.getElementById("categorySlug").value = slug;
-    }
-
-    function previewImage(input) {
-      const err = document.getElementById("categoryImageError");
-      if (err) err.textContent = "";
-
-      if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const preview = document.getElementById("imagePreview");
-          const icon = document.getElementById("uploadIcon");
-          preview.src = e.target.result;
-          preview.style.display = "block";
-          icon.style.display = "none";
-        };
-        reader.readAsDataURL(input.files[0]);
-      }
     }
   </script>
 </body>

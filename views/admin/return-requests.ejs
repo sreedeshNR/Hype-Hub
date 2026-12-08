@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Return Requests - HypeHub Admin</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .return-card {
+      background: #14141c;
+      border: 1px solid #262635;
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+    .return-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #242432;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+    }
+    .return-item-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid #20202b;
+      flex-wrap: wrap;
+    }
+    .return-item-row:last-child {
+      border-bottom: none;
+    }
+    .return-item-row img {
+      width: 66px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #111;
+    }
+    .reason-box {
+      margin-top: 6px;
+      padding: 8px 12px;
+      background: rgba(255, 193, 7, 0.09);
+      border-left: 3px solid #ffc107;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #f0d58c;
+    }
+    .return-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn-approve {
+      padding: 8px 14px;
+      background: #2e7d32;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-approve:hover { background: #256428; }
+    .btn-reject {
+      padding: 8px 14px;
+      background: transparent;
+      color: #ff4444;
+      border: 1px solid #ff4444;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-reject:hover { background: #ff4444; color: #ffffff; }
+    .empty-returns {
+      background: #14141c;
+      border: 1px solid #252532;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="admin-main">
+      <div class="breadcrumb">
+        <a href="/admin/orders">Orders</a> &rarr; <span>Return Requests</span>
+      </div>
+
+      <div class="category-topbar">
+        <div>
+          <h2 class="page-title">Return Requests</h2>
+          <p class="page-subtitle">Review customer return reasons, approve stock restoration, or reject requests.</p>
+        </div>
+        <a href="/admin/orders" class="btn-cancel">&larr; Back to Orders</a>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="success-msg" id="adminSuccess"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg" id="adminError"><%= error %></div>
+      <% } %>
+
+      <% if (!orders || orders.length === 0) { %>
+        <div class="empty-returns">
+          <p style="font-size: 15px; margin-bottom: 14px;">No pending return requests right now.</p>
+          <a href="/admin/orders" class="btn-primary">View All Orders</a>
+        </div>
+      <% } else { %>
+        <% orders.forEach(order => { %>
+          <%
+            const pendingItems = order.items.filter(i => i.status === 'Return Requested');
+            const customerName = order.userId ? order.userId.fullName : (order.shippingAddress ? order.shippingAddress.fullName : 'N/A');
+            const customerEmail = order.userId ? order.userId.email : '';
+            const customerPhone = (order.shippingAddress && order.shippingAddress.phone) || (order.userId && order.userId.phone) || '';
+          %>
+          <div class="return-card">
+            <div class="return-card-head">
+              <div>
+                <strong style="font-size: 16px; color: #fff;"><%= order.orderId %></strong>
+                <span class="status-badge" style="margin-left: 8px; background: rgba(255,193,7,0.14); color: #ffc107;">
+                  <%= pendingItems.length %> item(s) requested
+                </span>
+                <div style="font-size: 12px; color: #999; margin-top: 6px;">
+                  Customer: <strong style="color: #ddd;"><%= customerName %></strong>
+                  <% if (customerEmail) { %> &middot; <%= customerEmail %><% } %>
+                  <% if (customerPhone) { %> &middot; <%= customerPhone %><% } %>
+                </div>
+                <div style="font-size: 12px; color: #777; margin-top: 2px;">
+                  Order Date: <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                  &middot; Payment: <%= order.paymentMethod %> (<%= order.paymentStatus %>)
+                </div>
+              </div>
+
+              <div class="return-actions">
+                <% if (pendingItems.length > 1) { %>
+                  <form action="/admin/orders/<%= order.orderId %>/returns/all" method="POST">
+                    <input type="hidden" name="action" value="approve"/>
+                    <button type="submit" class="btn-approve">Approve All</button>
+                  </form>
+                  <form action="/admin/orders/<%= order.orderId %>/returns/all" method="POST">
+                    <input type="hidden" name="action" value="reject"/>
+                    <button type="submit" class="btn-reject">Reject All</button>
+                  </form>
+                <% } %>
+                <a href="/admin/orders/<%= order.orderId %>" class="btn-cancel" style="padding: 8px 12px; font-size: 12px;">Order Detail</a>
+              </div>
+            </div>
+
+            <% pendingItems.forEach(item => { %>
+              <div class="return-item-row">
+                <img src="<%= item.image %>" alt="<%= item.productName %>"/>
+
+                <div style="flex: 1; min-width: 220px;">
+                  <strong style="color: #fff; font-size: 14px;"><%= item.productName %></strong>
+                  <div style="font-size: 12px; color: #999; margin-top: 3px;">
+                    Size: UK <%= item.size %>
+                    <% if (item.color) { %> &middot; <%= item.color %><% } %>
+                    &middot; Qty: <%= item.quantity %> &times; ₹<%= item.price %>
+                    &middot; <strong style="color: #ff6b35;">₹<%= item.itemTotal %></strong>
+                  </div>
+
+                  <div class="reason-box">
+                    <strong>Reason:</strong> <%= item.returnReason || order.returnReason || 'No reason specified' %>
+                  </div>
+                </div>
+
+                <div class="return-actions">
+                  <form action="/admin/orders/<%= order.orderId %>/returns/<%= item._id %>" method="POST">
+                    <input type="hidden" name="action" value="approve"/>
+                    <button type="submit" class="btn-approve">Approve Return</button>
+                  </form>
+                  <form action="/admin/orders/<%= order.orderId %>/returns/<%= item._id %>" method="POST">
+                    <input type="hidden" name="action" value="reject"/>
+                    <button type="submit" class="btn-reject">Reject</button>
+                  </form>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+
+  <script src="/js/loader.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

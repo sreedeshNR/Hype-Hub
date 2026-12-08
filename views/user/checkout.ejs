@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f0f0f;
+      color: #ffffff;
+      margin: 0;
+    }
+    .checkout-container {
+      max-width: 1220px;
+      margin: 36px auto;
+      padding: 0 40px;
+    }
+    .breadcrumbs {
+      font-size: 13px;
+      color: #aaaaaa;
+      margin-bottom: 24px;
+      letter-spacing: 0.5px;
+    }
+    .breadcrumbs a {
+      color: #ff6b35;
+      text-decoration: none;
+    }
+    .page-title {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 0 0 24px 0;
+      letter-spacing: 1px;
+    }
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .checkout-card {
+      background: #1a1a1a;
+      border: 1px solid #242424;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #262626;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+    }
+    .btn-outline-sm {
+      padding: 8px 14px;
+      border: 1px solid #ff6b35;
+      color: #ff6b35;
+      background: transparent;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-outline-sm:hover {
+      background: #ff6b35;
+      color: #ffffff;
+    }
+    .address-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .address-option {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: #121212;
+      border: 1px solid #2b2b2b;
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .address-option.selected {
+      border-color: #ff6b35;
+      background: #1d1512;
+    }
+    .address-option input[type="radio"] {
+      margin-top: 4px;
+      accent-color: #ff6b35;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .address-body {
+      flex: 1;
+    }
+    .address-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .type-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #252525;
+      color: #ddd;
+      letter-spacing: 0.8px;
+    }
+    .default-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(255, 107, 53, 0.16);
+      color: #ff6b35;
+      border: 1px solid rgba(255, 107, 53, 0.4);
+      letter-spacing: 0.6px;
+    }
+    .address-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .link-action {
+      color: #aaa;
+      font-size: 12px;
+      text-decoration: none;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .link-action:hover {
+      color: #ff6b35;
+    }
+    .address-name {
+      font-weight: 700;
+      font-size: 15px;
+      margin: 0 0 4px 0;
+    }
+    .address-meta {
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    .empty-address {
+      text-align: center;
+      padding: 32px 16px;
+      background: #121212;
+      border: 1px dashed #333;
+      border-radius: 10px;
+    }
+    .empty-address p {
+      color: #999;
+      margin: 0 0 14px 0;
+      font-size: 14px;
+    }
+    .payment-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #121212;
+      border: 1px solid #ff6b35;
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+    }
+    .payment-option input[type="radio"] {
+      accent-color: #ff6b35;
+      width: 16px;
+      height: 16px;
+    }
+    .payment-info h4 {
+      margin: 0 0 4px 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .payment-info p {
+      margin: 0;
+      font-size: 12px;
+      color: #999;
+    }
+    .summary-card {
+      background: #1a1a1a;
+      border: 1px solid #242424;
+      border-radius: 12px;
+      padding: 24px;
+      position: sticky;
+      top: 84px;
+    }
+    .order-items {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 20px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .order-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: #121212;
+      border: 1px solid #242424;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .order-item img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #111;
+    }
+    .order-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .order-item-info h4 {
+      margin: 0 0 4px 0;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-item-info p {
+      margin: 2px 0;
+      font-size: 12px;
+      color: #999;
+    }
+    .order-item-price {
+      text-align: right;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .order-item-mrp {
+      display: block;
+      font-size: 11px;
+      color: #666;
+      text-decoration: line-through;
+      font-weight: 400;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #aaaaaa;
+      margin-bottom: 12px;
+    }
+    .summary-row.discount span:last-child {
+      color: #44cc44;
+      font-weight: 700;
+    }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #2a2a2a;
+      padding-top: 16px;
+      margin-top: 16px;
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .summary-total span:last-child {
+      color: #ff6b35;
+    }
+    .btn-place-order {
+      width: 100%;
+      padding: 16px;
+      margin-top: 20px;
+      background: #ff6b35;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-place-order:hover:not(:disabled) {
+      background: #e55a25;
+    }
+    .btn-place-order:disabled {
+      background: #2a2a2a;
+      color: #666;
+      cursor: not-allowed;
+    }
+    .alert-box {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .alert-success {
+      background: #1a2a1a;
+      color: #44cc44;
+      border: 1px solid #114411;
+    }
+    .alert-error {
+      background: #2a1a1a;
+      color: #ff4444;
+      border: 1px solid #441111;
+    }
+    @media (max-width: 900px) {
+      .checkout-container { padding: 0 20px; }
+      .checkout-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <div class="checkout-container">
+    <div class="breadcrumbs">
+      <a href="/cart">Cart</a> &rarr; <span>Checkout</span>
+    </div>
+
+    <h1 class="page-title">CHECKOUT</h1>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="alert-box alert-success" id="flashSuccess"><%= success %></div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert-box alert-error" id="flashError"><%= error %></div>
+    <% } %>
+
+    <div class="alert-box alert-error" id="checkoutError" style="display: none;"></div>
+
+    <div class="checkout-grid">
+      <!-- LEFT COLUMN: Delivery Address & Payment -->
+      <div>
+        <!-- Delivery Address Section -->
+        <div class="checkout-card">
+          <div class="card-header">
+            <h2>1. DELIVERY ADDRESS</h2>
+            <a href="/addresses/add?redirect=/checkout" class="btn-outline-sm">+ Add New Address</a>
+          </div>
+
+          <% if (addresses.length === 0) { %>
+            <div class="empty-address">
+              <p>You haven't added a shipping address yet.</p>
+              <a href="/addresses/add?redirect=/checkout" class="btn-outline-sm">+ Add Delivery Address</a>
+            </div>
+          <% } else { %>
+            <div class="address-list" id="addressList">
+              <% addresses.forEach(addr => { %>
+                <% const isSelected = defaultAddressId === addr._id.toString(); %>
+                <label class="address-option <%= isSelected ? 'selected' : '' %>" data-address-id="<%= addr._id %>">
+                  <input
+                    type="radio"
+                    name="selectedAddress"
+                    value="<%= addr._id %>"
+                    <%= isSelected ? 'checked' : '' %>
+                    onchange="selectAddressCard(this)"
+                  />
+                  <div class="address-body">
+                    <div class="address-top">
+                      <div class="badges">
+                        <span class="type-badge"><%= addr.addressType %></span>
+                        <% if (addr.isDefault) { %>
+                          <span class="default-badge">DEFAULT</span>
+                        <% } %>
+                      </div>
+
+                      <div class="address-actions">
+                        <% if (!addr.isDefault) { %>
+                          <button
+                            type="button"
+                            class="link-action"
+                            onclick="setAsDefaultAddress(event, '<%= addr._id %>')"
+                          >Set Default</button>
+                        <% } %>
+                        <a
+                          href="/addresses/edit/<%= addr._id %>?redirect=/checkout"
+                          class="link-action"
+                        >Edit</a>
+                      </div>
+                    </div>
+
+                    <p class="address-name"><%= addr.fullName %> &middot; <%= addr.phone %></p>
+                    <p class="address-meta">
+                      <%= addr.addressLine %><% if (addr.landmark) { %>, <%= addr.landmark %><% } %>,
+                      <%= addr.city %>, <%= addr.state %> - <%= addr.pincode %>
+                    </p>
+                  </div>
+                </label>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Payment Method Section -->
+        <div class="checkout-card">
+          <div class="card-header">
+            <h2>2. PAYMENT METHOD</h2>
+          </div>
+
+          <label class="payment-option">
+            <input type="radio" name="paymentMethod" value="COD" checked />
+            <div class="payment-info">
+              <h4>Cash on Delivery (COD)</h4>
+              <p>Pay safely in cash or UPI upon delivery at your doorstep.</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Order Summary -->
+      <div>
+        <div class="summary-card">
+          <div class="card-header">
+            <h2>ORDER SUMMARY (<%= items.length %>)</h2>
+          </div>
+
+          <div class="order-items">
+            <% items.forEach(item => { %>
+              <div class="order-item">
+                <img src="<%= item.image %>" alt="<%= item.productName %>"/>
+                <div class="order-item-info">
+                  <h4><%= item.productName %></h4>
+                  <p>Size: UK <%= item.size %> <% if (item.color) { %>&middot; <%= item.color %><% } %></p>
+                  <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %></p>
+                </div>
+                <div class="order-item-price">
+                  ₹<%= item.itemTotal %>
+                  <% if (item.discount > 0) { %>
+                    <span class="order-item-mrp">₹<%= item.regularPrice * item.quantity %></span>
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+
+          <div class="summary-row">
+            <span>Original Price (MRP)</span>
+            <span>₹<%= summary.regularTotal %></span>
+          </div>
+
+          <div class="summary-row discount">
+            <span>Product Discount</span>
+            <span><%= summary.discount > 0 ? `-₹${summary.discount}` : '₹0' %></span>
+          </div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span>₹<%= summary.subtotal %></span>
+          </div>
+
+          <div class="summary-row">
+            <span>Tax (GST 5%)</span>
+            <span>₹<%= summary.tax %></span>
+          </div>
+
+          <div class="summary-row">
+            <span>Shipping</span>
+            <span><%= summary.shippingCharge === 0 ? 'Free' : `₹${summary.shippingCharge}` %></span>
+          </div>
+
+          <div class="summary-total">
+            <span>Final Total</span>
+            <span>₹<%= summary.finalAmount %></span>
+          </div>
+
+          <button
+            type="button"
+            class="btn-place-order"
+            id="placeOrderBtn"
+            onclick="placeOrder()"
+            <%= addresses.length === 0 ? 'disabled' : '' %>
+          >
+            <%= addresses.length === 0 ? 'ADD ADDRESS TO PLACE ORDER' : 'PLACE ORDER (CASH ON DELIVERY)' %>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showCheckoutError(message) {
+      const box = document.getElementById('checkoutError');
+      if (!box) return;
+      box.textContent = '⚠️ ' + message;
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function selectAddressCard(radio) {
+      document.querySelectorAll('.address-option').forEach((card) => {
+        card.classList.remove('selected');
+      });
+      const parent = radio.closest('.address-option');
+      if (parent) parent.classList.add('selected');
+    }
+
+    async function setAsDefaultAddress(event, addressId) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      try {
+        const res = await fetch(`/addresses/set-default/${addressId}`, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+        });
+        const data = await res.json();
+
+        if (res.status === 401 || data.redirect) {
+          window.location.href = data.redirect || '/login';
+          return;
+        }
+
+        if (data.success) {
+          window.location.reload();
+        } else {
+          showCheckoutError(data.message || 'Could not update default address.');
+        }
+      } catch (err) {
+        console.error(err);
+        showCheckoutError('Failed to update default address.');
+      }
+    }
+
+    let isPlacingOrder = false;
+
+    async function placeOrder() {
+      if (isPlacingOrder) return;
+
+      const selectedAddress = document.querySelector('input[name="selectedAddress"]:checked');
+      const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked');
+      const errorBox = document.getElementById('checkoutError');
+      if (errorBox) errorBox.style.display = 'none';
+
+      if (!selectedAddress) {
+        showCheckoutError('Please select a delivery address before placing your order.');
+        return;
+      }
+
+      if (!selectedPayment) {
+        showCheckoutError('Please select a payment method.');
+        return;
+      }
+
+      const btn = document.getElementById('placeOrderBtn');
+      isPlacingOrder = true;
+      btn.disabled = true;
+      btn.textContent = 'PLACING ORDER...';
+
+      try {
+        const res = await fetch('/checkout/place-order', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({
+            addressId: selectedAddress.value,
+            paymentMethod: selectedPayment.value,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (res.status === 401 || data.redirect) {
+          window.location.href = data.redirect || '/login';
+          return;
+        }
+
+        if (data.success && data.redirectUrl) {
+          window.location.href = data.redirectUrl;
+        } else {
+          showCheckoutError(data.message || 'Could not place order.');
+          btn.disabled = false;
+          btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
+          isPlacingOrder = false;
+        }
+      } catch (err) {
+        console.error('Order placement error:', err);
+        showCheckoutError('Something went wrong. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
+        isPlacingOrder = false;
+      }
+    }
+
+    const flashSuccess = document.getElementById('flashSuccess');
+    if (flashSuccess) setTimeout(() => { flashSuccess.style.display = 'none'; }, 3500);
+    const flashError = document.getElementById('flashError');
+    if (flashError) setTimeout(() => { flashError.style.display = 'none'; }, 4000);
+  </script>
+</body>
+</html>

@@ -22,9 +22,12 @@ const postAdminLogin = async (req, res,next) => {
         fullName: admin.fullName,
         email: admin.email,
         role: admin.role,
-      }
+      };
 
-      res.redirect("/admin/dashboard")
+      req.session.save((err) => {
+        if (err) return next(err);
+        res.redirect("/admin/dashboard");
+      });
     }catch (serviceError){
       return res.status(serviceError.status || 400).render("admin/auth/login",{
         title:"Admin login",
@@ -39,8 +42,10 @@ const postAdminLogin = async (req, res,next) => {
 
 // GET /admin/logout
 const adminLogout = (req, res) => {
-  req.session.admin = null;
-  res.redirect("/admin/login");
+  req.session.destroy(() => {
+    res.clearCookie("admin_session", { path: "/admin" });
+    res.redirect("/admin/login");
+  });
 };
 
 module.exports = { getAdminLogin, postAdminLogin, adminLogout };

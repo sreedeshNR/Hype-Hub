@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order <%= order.orderId %> - HypeHub</title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <link rel="stylesheet" href="/css/profile.css"/>
+  <style>
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-secondary-outline {
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary-outline:hover {
+      border-color: #ff6b35;
+      color: #ff6b35;
+    }
+    .btn-danger-outline {
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid #ff4444;
+      border-radius: 8px;
+      color: #ff4444;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-danger-outline:hover {
+      background: #ff4444;
+      color: #ffffff;
+    }
+    .btn-warning-outline {
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid #ffc107;
+      border-radius: 8px;
+      color: #ffc107;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-warning-outline:hover {
+      background: #ffc107;
+      color: #0f0f0f;
+    }
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: #161616;
+      border: 1px solid #242424;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel h3 {
+      margin: 0 0 14px 0;
+      font-size: 15px;
+      font-weight: 900;
+      border-bottom: 1px solid #262626;
+      padding-bottom: 10px;
+      letter-spacing: 0.6px;
+    }
+    .item-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid #222;
+      flex-wrap: wrap;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.cancelled { opacity: 0.6; }
+    .item-row img {
+      width: 74px;
+      height: 74px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #111;
+    }
+    .item-info { flex: 1; min-width: 180px; }
+    .item-info h4 { margin: 0 0 4px 0; font-size: 14px; }
+    .item-info p { margin: 2px 0; font-size: 12px; color: #999; }
+    .item-reason {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #bbb;
+      background: #111;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .item-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .item-total { font-weight: 700; font-size: 15px; color: #ff6b35; }
+    .item-total.cancelled { text-decoration: line-through; color: #666; }
+    .badge-sm {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(255, 107, 53, 0.14);
+      color: #ff6b35;
+      border: 1px solid rgba(255, 107, 53, 0.35);
+    }
+    .badge-sm.delivered {
+      background: rgba(68, 204, 68, 0.14);
+      color: #44cc44;
+      border-color: rgba(68, 204, 68, 0.35);
+    }
+    .badge-sm.cancelled {
+      background: rgba(255, 68, 68, 0.14);
+      color: #ff4444;
+      border-color: rgba(255, 68, 68, 0.35);
+    }
+    .badge-sm.return {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffc107;
+      border-color: rgba(255, 193, 7, 0.35);
+    }
+    .btn-item-action {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      background: transparent;
+    }
+    .btn-item-cancel {
+      color: #ff4444;
+      border: 1px solid #ff4444;
+    }
+    .btn-item-cancel:hover { background: #ff4444; color: #fff; }
+    .btn-item-return {
+      color: #ffc107;
+      border: 1px solid #ffc107;
+    }
+    .btn-item-return:hover { background: #ffc107; color: #0f0f0f; }
+    .price-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+    .price-line.final {
+      border-top: 1px solid #262626;
+      padding-top: 12px;
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .price-line.final span:last-child { color: #ff6b35; }
+    /* Modal */
+    .order-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .order-modal-box {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 26px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .order-modal-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .order-modal-box p {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: #aaa;
+      line-height: 1.5;
+    }
+    .order-modal-box textarea {
+      width: 100%;
+      min-height: 90px;
+      padding: 10px 12px;
+      background: #0f0f0f;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .modal-err {
+      color: #ff4444;
+      font-size: 12px;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+    .modal-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    @media (max-width: 900px) {
+      .details-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <div class="profile-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="profile-main">
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="success-msg" id="successMsg"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg"><%= error %></div>
+      <% } %>
+
+      <div class="breadcrumb">
+        <a href="/orders" style="color: #ff6b35; text-decoration: none;">My Orders</a> &rarr; <span><%= order.orderId %></span>
+      </div>
+
+      <%
+        const canCancelOrder = ['Placed', 'Confirmed'].includes(order.orderStatus) &&
+          order.items.some(i => ['Placed', 'Confirmed'].includes(i.status));
+        const canReturnOrder = order.orderStatus === 'Delivered';
+      %>
+
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Order <%= order.orderId %></h2>
+          <p class="page-subtitle">
+            Placed on <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+            &middot; Status: <strong style="color: #ff6b35;"><%= order.orderStatus %></strong>
+          </p>
+        </div>
+
+        <div class="header-actions">
+          <a href="/orders/<%= order.orderId %>/invoice" class="btn-secondary-outline">Download Invoice (PDF)</a>
+
+          <% if (canCancelOrder) { %>
+            <button
+              type="button"
+              class="btn-danger-outline"
+              onclick="openActionModal('cancel', '/orders/<%= order.orderId %>/cancel', 'Cancel Entire Order', 'Are you sure you want to cancel all remaining items in this order? Stock will be restored.', false)"
+            >Cancel Order</button>
+          <% } %>
+
+          <% if (canReturnOrder) { %>
+            <button
+              type="button"
+              class="btn-warning-outline"
+              onclick="openActionModal('return', '/orders/<%= order.orderId %>/return', 'Return Order', 'Please provide a reason for returning this delivered order.', true)"
+            >Return Order</button>
+          <% } %>
+
+          <a href="/shop" class="btn-primary">CONTINUE SHOPPING</a>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="panel">
+          <h3>ORDERED ITEMS (<%= order.items.length %>)</h3>
+
+          <% order.items.forEach(item => { %>
+            <%
+              const isItemCancelled = item.status === 'Cancelled';
+              const isItemCancellable = ['Placed', 'Confirmed'].includes(order.orderStatus) && ['Placed', 'Confirmed'].includes(item.status);
+              const isItemReturnable = item.status === 'Delivered' || (order.orderStatus === 'Delivered' && !['Cancelled', 'Return Requested', 'Returned'].includes(item.status));
+
+              let itemBadgeClass = '';
+              if (item.status === 'Delivered') itemBadgeClass = 'delivered';
+              else if (item.status === 'Cancelled') itemBadgeClass = 'cancelled';
+              else if (item.status === 'Return Requested' || item.status === 'Returned') itemBadgeClass = 'return';
+            %>
+            <div class="item-row <%= isItemCancelled ? 'cancelled' : '' %>">
+              <img src="<%= item.image %>" alt="<%= item.productName %>"/>
+
+              <div class="item-info">
+                <h4><%= item.productName %></h4>
+                <p>Size: UK <%= item.size %> <% if (item.color) { %>&middot; <%= item.color %><% } %></p>
+                <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %></p>
+
+                <% if (item.cancellationReason) { %>
+                  <div class="item-reason">Cancel Reason: <%= item.cancellationReason %></div>
+                <% } else if (item.returnReason) { %>
+                  <div class="item-reason">Return Reason: <%= item.returnReason %></div>
+                <% } %>
+              </div>
+
+              <div class="item-right">
+                <span class="badge-sm <%= itemBadgeClass %>"><%= item.status %></span>
+                <div class="item-total <%= isItemCancelled ? 'cancelled' : '' %>">₹<%= item.itemTotal %></div>
+
+                <% if (isItemCancellable) { %>
+                  <button
+                    type="button"
+                    class="btn-item-action btn-item-cancel"
+                    onclick="openActionModal('cancel', '/orders/<%= order.orderId %>/items/<%= item._id %>/cancel', 'Cancel Product', 'Cancel <%= item.productName %> (UK <%= item.size %>)? You can add an optional reason below.', false)"
+                  >Cancel Item</button>
+                <% } %>
+
+                <% if (isItemReturnable) { %>
+                  <button
+                    type="button"
+                    class="btn-item-action btn-item-return"
+                    onclick="openActionModal('return', '/orders/<%= order.orderId %>/items/<%= item._id %>/return', 'Return Product', 'Provide a reason to return <%= item.productName %> (UK <%= item.size %>).', true)"
+                  >Return Item</button>
+                <% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+
+        <div>
+          <div class="panel">
+            <h3>DELIVERY ADDRESS</h3>
+            <p style="font-weight: 700; margin-bottom: 6px;"><%= order.shippingAddress.fullName %> (<%= order.shippingAddress.addressType %>)</p>
+            <p style="color: #aaa; font-size: 13px; margin-bottom: 6px;"><%= order.shippingAddress.phone %></p>
+            <p style="color: #aaa; font-size: 13px; line-height: 1.5;">
+              <%= order.shippingAddress.addressLine %><% if (order.shippingAddress.landmark) { %>, <%= order.shippingAddress.landmark %><% } %>,
+              <%= order.shippingAddress.city %>, <%= order.shippingAddress.state %> - <%= order.shippingAddress.pincode %>
+            </p>
+          </div>
+
+          <div class="panel">
+            <h3>PAYMENT SUMMARY</h3>
+            <div class="price-line">
+              <span>Payment Method</span>
+              <span><%= order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod %></span>
+            </div>
+            <div class="price-line">
+              <span>Payment Status</span>
+              <span><%= order.paymentStatus %></span>
+            </div>
+            <div class="price-line">
+              <span>Original Price (MRP)</span>
+              <span>₹<%= order.regularTotal %></span>
+            </div>
+            <div class="price-line">
+              <span>Discount</span>
+              <span style="color: #44cc44;"><%= order.discount > 0 ? `-₹${order.discount}` : '₹0' %></span>
+            </div>
+            <div class="price-line">
+              <span>Subtotal</span>
+              <span>₹<%= order.subtotal %></span>
+            </div>
+            <div class="price-line">
+              <span>Tax (GST 5%)</span>
+              <span>₹<%= order.tax %></span>
+            </div>
+            <div class="price-line">
+              <span>Shipping</span>
+              <span><%= order.shippingCharge === 0 ? 'Free' : `₹${order.shippingCharge}` %></span>
+            </div>
+            <div class="price-line final">
+              <span>Final Total</span>
+              <span>₹<%= order.finalAmount %></span>
+            </div>
+          </div>
+
+          <% if (order.cancellationReason) { %>
+            <div class="panel">
+              <h3>CANCELLATION NOTE</h3>
+              <p style="color: #aaa; font-size: 13px; margin: 0;"><%= order.cancellationReason %></p>
+            </div>
+          <% } else if (order.returnReason) { %>
+            <div class="panel">
+              <h3>RETURN REASON</h3>
+              <p style="color: #aaa; font-size: 13px; margin: 0;"><%= order.returnReason %></p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel / Return Modal -->
+  <div class="order-modal-overlay" id="actionModal">
+    <div class="order-modal-box">
+      <h3 id="modalTitle">Confirm Action</h3>
+      <p id="modalDesc"></p>
+
+      <textarea
+        id="modalReason"
+        maxlength="300"
+        placeholder="Reason..."
+      ></textarea>
+      <div class="modal-err" id="modalError"></div>
+
+      <div class="modal-btns">
+        <button type="button" class="btn-secondary-outline" onclick="closeActionModal()">Close</button>
+        <button type="button" class="btn-primary" id="modalSubmitBtn" onclick="submitActionModal()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentActionUrl = '';
+    let currentRequireReason = false;
+    let isSubmittingAction = false;
+
+    function openActionModal(type, url, title, desc, requireReason) {
+      currentActionUrl = url;
+      currentRequireReason = requireReason;
+
+      const modal = document.getElementById('actionModal');
+      const titleEl = document.getElementById('modalTitle');
+      const descEl = document.getElementById('modalDesc');
+      const reasonEl = document.getElementById('modalReason');
+      const errEl = document.getElementById('modalError');
+      const btn = document.getElementById('modalSubmitBtn');
+
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      reasonEl.value = '';
+      reasonEl.placeholder = requireReason
+        ? 'Required: Describe the issue (min 10 chars, 2+ words, e.g. Wrong size delivered)...'
+        : 'Optional: Leave blank or enter a clear reason (min 10 chars, 2+ words)...';
+      errEl.textContent = '';
+
+      btn.textContent = type === 'return' ? 'Submit Return' : 'Confirm Cancel';
+      modal.style.display = 'flex';
+    }
+
+    function validateOrderReasonInput(reason, isRequired) {
+      const label = isRequired ? 'Return reason' : 'Cancellation reason';
+      const clean = reason.trim().replace(/\s+/g, ' ');
+      if (!clean) return isRequired ? `${label} is required.` : '';
+      if (clean.length < 10) return `${label} must be at least 10 characters long.`;
+      if (clean.length > 300) return `${label} cannot exceed 300 characters.`;
+      if (/(.)\1{4,}/i.test(clean)) return `Please enter a genuine ${label.toLowerCase()} without repeated characters.`;
+      const realWords = clean.split(' ').filter((w) => /[a-zA-Z]{2,}/.test(w));
+      if (realWords.length < 2) return `Please enter a clear ${label.toLowerCase()} with at least 2 words.`;
+      return '';
+    }
+
+    function closeActionModal() {
+      document.getElementById('actionModal').style.display = 'none';
+      currentActionUrl = '';
+      isSubmittingAction = false;
+    }
+
+    async function submitActionModal() {
+      if (isSubmittingAction || !currentActionUrl) return;
+
+      const reason = document.getElementById('modalReason').value.trim();
+      const errEl = document.getElementById('modalError');
+      const btn = document.getElementById('modalSubmitBtn');
+
+      const validationMsg = validateOrderReasonInput(reason, currentRequireReason);
+      if (validationMsg) {
+        errEl.textContent = validationMsg;
+        return;
+      }
+
+      errEl.textContent = '';
+      isSubmittingAction = true;
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+
+      try {
+        const res = await fetch(currentActionUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({ reason }),
+        });
+
+        const data = await res.json();
+
+        if (res.status === 401 || data.redirect) {
+          window.location.href = data.redirect || '/login';
+          return;
+        }
+
+        if (data.success) {
+          window.location.reload();
+        } else {
+          errEl.textContent = data.message || 'Action failed.';
+          btn.disabled = false;
+          btn.textContent = currentRequireReason ? 'Submit Return' : 'Confirm Cancel';
+          isSubmittingAction = false;
+        }
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = 'Something went wrong. Please try again.';
+        btn.disabled = false;
+        btn.textContent = currentRequireReason ? 'Submit Return' : 'Confirm Cancel';
+        isSubmittingAction = false;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -619,6 +619,66 @@ function addSizeRow() {
 }
 
 
+// Validate duplicate EU sizes across rows
+function validateDuplicateSizes() {
+  const sizeInputs = document.querySelectorAll('#sizeContainer input[name="size"]');
+  const sizeError = document.getElementById("sizeError");
+  const sizeMap = new Map();
+  const duplicateValues = new Set();
+
+  sizeInputs.forEach((input) => {
+    if (input.dataset.duplicateError === "true") {
+      input.style.borderColor = "";
+      delete input.dataset.duplicateError;
+    }
+
+    const raw = input.value.trim();
+    if (raw === "") return;
+
+    const num = Number(raw);
+    if (isNaN(num)) return;
+
+    if (!sizeMap.has(num)) {
+      sizeMap.set(num, [input]);
+    } else {
+      sizeMap.get(num).push(input);
+      duplicateValues.add(num);
+    }
+  });
+
+  duplicateValues.forEach((num) => {
+    sizeMap.get(num).forEach((input) => {
+      input.style.borderColor = "#ff4444";
+      input.dataset.duplicateError = "true";
+    });
+  });
+
+  if (sizeError) {
+    if (duplicateValues.size > 0) {
+      sizeError.textContent = `Duplicate size(s) are not allowed (${[...duplicateValues].join(", ")}). Each size can only be added once.`;
+      sizeError.dataset.duplicateError = "true";
+    } else if (sizeError.dataset.duplicateError === "true") {
+      sizeError.textContent = "";
+      delete sizeError.dataset.duplicateError;
+    }
+  }
+
+  return [...duplicateValues];
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const sizeContainer = document.getElementById("sizeContainer");
+  if (sizeContainer) {
+    sizeContainer.addEventListener("input", (e) => {
+      if (e.target && e.target.name === "size") {
+        validateDuplicateSizes();
+      }
+    });
+  }
+});
+
+
 // Remove Size Row
 function removeSizeRow(btn) {
 
@@ -638,13 +698,17 @@ function removeSizeRow(btn) {
 
     if (sizeError) {
       sizeError.textContent = "";
+      delete sizeError.dataset.duplicateError;
     }
+
+    validateDuplicateSizes();
 
   } else {
 
     if (sizeError) {
       sizeError.textContent =
         "You must have at least one size row.";
+      delete sizeError.dataset.duplicateError;
     }
 
   }
@@ -901,6 +965,7 @@ function submitForm() {
 
   if (sizeError) {
     sizeError.textContent = "";
+    delete sizeError.dataset.duplicateError;
   }
 
 
@@ -1191,13 +1256,24 @@ function submitForm() {
   }
 
 
-  if (!sizesFilled) {
+  const duplicateSizes = validateDuplicateSizes();
+
+  if (!sizesFilled || duplicateSizes.length > 0) {
 
     if (sizeError) {
-
-      sizeError.textContent =
-        "Enter valid EU sizes (30-50) and stock cannot be negative.";
-
+      if (!sizesFilled && duplicateSizes.length > 0) {
+        sizeError.textContent =
+          `Enter valid EU sizes (30-50), stock cannot be negative, and duplicate sizes (${duplicateSizes.join(", ")}) are not allowed.`;
+        sizeError.dataset.duplicateError = "true";
+      } else if (!sizesFilled) {
+        sizeError.textContent =
+          "Enter valid EU sizes (30-50) and stock cannot be negative.";
+        delete sizeError.dataset.duplicateError;
+      } else {
+        sizeError.textContent =
+          `Duplicate size(s) are not allowed (${duplicateSizes.join(", ")}). Each size can only be added once.`;
+        sizeError.dataset.duplicateError = "true";
+      }
     }
 
     valid = false;
@@ -1506,6 +1582,165 @@ function submitBrandForm() {
   }
 
   form.submit();
+}
+
+
+// ======================================================
+// SINGLE IMAGE CROPPER (CATEGORY & BRAND)
+// ======================================================
+
+let singleCropper = null;
+let singleCropperConfig = null;
+
+function openSingleImageCropper(input, config) {
+  const err = document.getElementById(config.errorId);
+  if (err) err.textContent = "";
+
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    if (err) {
+      err.textContent = "Only JPG, PNG and WEBP images are allowed.";
+    }
+    input.value = "";
+    return;
+  }
+
+  singleCropperConfig = config;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const cropperImage = document.getElementById("cropperImage");
+    const cropperModal = document.getElementById("cropperModal");
+
+    if (!cropperImage || !cropperModal) return;
+
+    cropperImage.src = e.target.result;
+    cropperModal.style.display = "flex";
+
+    if (singleCropper) {
+      singleCropper.destroy();
+    }
+
+    singleCropper = new Cropper(cropperImage, {
+      aspectRatio: 1,
+      viewMode: 2,
+      background: false
+    });
+  };
+
+  reader.readAsDataURL(file);
+  input.value = "";
+}
+
+function closeSingleImageCropperModal() {
+  const modal = document.getElementById("cropperModal");
+  if (modal) {
+    modal.style.display = "none";
+  }
+
+  if (singleCropper) {
+    singleCropper.destroy();
+    singleCropper = null;
+  }
+}
+
+function setCroppedSingleImageFile(blob, ext, mimeType) {
+  if (!singleCropperConfig) return;
+
+  const fileInput = document.getElementById(singleCropperConfig.fileInputId);
+  if (!fileInput) return;
+
+  const fileName = `${singleCropperConfig.filePrefix}-${Date.now()}.${ext}`;
+  const file = new File([blob], fileName, { type: mimeType });
+
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(file);
+  fileInput.files = dataTransfer.files;
+
+  const preview = document.getElementById("imagePreview");
+  const icon = document.getElementById("uploadIcon");
+  const err = document.getElementById(singleCropperConfig.errorId);
+
+  if (preview) {
+    preview.src = URL.createObjectURL(blob);
+    preview.style.display = "block";
+  }
+  if (icon) {
+    icon.style.display = "none";
+  }
+  if (err) {
+    err.textContent = "";
+  }
+
+  closeSingleImageCropperModal();
+}
+
+function confirmSingleImageCrop() {
+  if (!singleCropper) return;
+
+  const canvas = singleCropper.getCroppedCanvas({
+    width: 600,
+    height: 600
+  });
+
+  if (!canvas) return;
+
+  const maxFileSize = 2 * 1024 * 1024; // 2MB
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      console.error("Could not create cropped image.");
+      return;
+    }
+
+    if (blob.size <= maxFileSize) {
+      setCroppedSingleImageFile(blob, "png", "image/png");
+      return;
+    }
+
+    canvas.toBlob((jpegBlob) => {
+      if (!jpegBlob) {
+        console.error("Could not compress cropped image.");
+        return;
+      }
+      setCroppedSingleImageFile(jpegBlob, "jpg", "image/jpeg");
+    }, "image/jpeg", 0.9);
+  }, "image/png");
+}
+
+function openCategoryCropper(input) {
+  openSingleImageCropper(input, {
+    fileInputId: "categoryImage",
+    errorId: "categoryImageError",
+    filePrefix: "cropped-category"
+  });
+}
+
+function closeCategoryCropperModal() {
+  closeSingleImageCropperModal();
+}
+
+function confirmCategoryCrop() {
+  confirmSingleImageCrop();
+}
+
+function openBrandCropper(input) {
+  openSingleImageCropper(input, {
+    fileInputId: "brandLogo",
+    errorId: "brandImageError",
+    filePrefix: "cropped-brand"
+  });
+}
+
+function closeBrandCropperModal() {
+  closeSingleImageCropperModal();
+}
+
+function confirmBrandCrop() {
+  confirmSingleImageCrop();
 }
 
 

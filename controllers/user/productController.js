@@ -1,9 +1,13 @@
 const productService = require('../../services/user/productService');
+const wishlistService = require('../../services/user/wishlistService');
 
 
 const getShopPage = async (req, res, next) => {
     try {
         const shopData = await productService.getShopData(req.query);
+        const wishlistIds = req.session.user
+            ? await wishlistService.getWishlistProductIds(req.session.user._id)
+            : [];
 
         res.status(200).render('user/shop', {
             title: 'Shop - HypeHub',
@@ -14,7 +18,8 @@ const getShopPage = async (req, res, next) => {
             totalPages: shopData.totalPages,
             currentPage: shopData.currentPage,
             totalProducts: shopData.totalProducts,
-            queryParams: req.query 
+            queryParams: req.query,
+            wishlistIds
         });
     } catch (error) {
         next(error);
@@ -33,13 +38,20 @@ const getProductDetailsPage = async (req, res, next) => {
             return res.redirect('/shop');
         }
 
+        const wishlistIds = req.session.user
+            ? await wishlistService.getWishlistProductIds(req.session.user._id)
+            : [];
+        const isWishlisted = wishlistIds.includes(detailsData.product._id.toString());
+
         res.status(200).render('user/product-details', {
             title: `${detailsData.product.productName} - HypeHub`,
             user: req.session.user || null,
             product: detailsData.product,
             variant: detailsData.variant,
             totalStock: detailsData.totalStock,
-            relatedProducts: detailsData.relatedProducts
+            relatedProducts: detailsData.relatedProducts,
+            wishlistIds,
+            isWishlisted
         });
 
     } catch (error) {

@@ -79,18 +79,30 @@
                 <div class="product-grid">
                     <% if (products.length > 0) { %>
                         <% products.forEach(product => { %>
-                            <a href="/product/<%= product.slug %>" class="product-card">
-                                <img src="<%= product.image %>" alt="<%= product.productName %>">
-                                <div class="product-info">
-                                    <h3><%= product.productName %></h3>
-                                    <div class="price-row">
-                                        <span class="price">₹<%= product.price %></span>
-                                        <% if (product.regularPrice > product.price) { %>
-                                            <span class="regular-price">₹<%= product.regularPrice %></span>
-                                        <% } %>
+                            <% const isWishlisted = typeof wishlistIds !== 'undefined' && wishlistIds.includes(product._id.toString()); %>
+                            <div class="product-card">
+                                <button
+                                    type="button"
+                                    class="wishlist-btn <%= isWishlisted ? 'active' : '' %>"
+                                    title="<%= isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist' %>"
+                                    onclick="toggleWishlist(event, '<%= product._id %>', this)"
+                                >
+                                    <%= isWishlisted ? '♥' : '♡' %>
+                                </button>
+
+                                <a href="/product/<%= product.slug %>" class="product-card-link">
+                                    <img src="<%= product.image %>" alt="<%= product.productName %>">
+                                    <div class="product-info">
+                                        <h3><%= product.productName %></h3>
+                                        <div class="price-row">
+                                            <span class="price">₹<%= product.price %></span>
+                                            <% if (product.regularPrice > product.price) { %>
+                                                <span class="regular-price">₹<%= product.regularPrice %></span>
+                                            <% } %>
+                                        </div>
                                     </div>
-                                </div>
-                            </a>
+                                </a>
+                            </div>
                         <% }) %>
                     <% } else { %>
                         <div style="grid-column: 1 / -1; text-align: center; padding: 60px; background: #1a1a24; border-radius: 12px;">
@@ -122,6 +134,37 @@
             if (searchInput) {
                 searchInput.value = ''; // Empty the input
                 document.getElementById('shopForm').submit(); // Submit the form to refresh results
+            }
+        }
+
+        async function toggleWishlist(event, productId, btn) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            try {
+                const res = await fetch('/wishlist/toggle', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ productId })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401 || data.redirect) {
+                    window.location.href = data.redirect || '/login';
+                    return;
+                }
+
+                if (data.success) {
+                    btn.classList.toggle('active', data.added);
+                    btn.textContent = data.added ? '♥' : '♡';
+                    btn.title = data.added ? 'Remove from Wishlist' : 'Add to Wishlist';
+                }
+            } catch (err) {
+                console.error('Wishlist toggle error:', err);
             }
         }
     </script>

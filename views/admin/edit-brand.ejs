@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Edit Brand - HypeHub Admin</title>
   <link rel="stylesheet" href="/css/admin.css"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
 </head>
 <body>
 
@@ -92,18 +93,24 @@
             </div>
           <% } %>
 
-          <div class="image-upload-area" onclick="document.getElementById('brandLogo').click()">
+          <div class="image-upload-area" onclick="document.getElementById('rawBrandLogo').click()">
             <img src="/images/icons/upload.svg" width="40" height="40" alt="Upload" id="uploadIcon"/>
             <img id="imagePreview" src="" alt="Preview" style="display:none; max-width:200px; border-radius:8px;"/>
-            <p>Click to replace logo</p>
-            <p class="upload-hint">SVG, PNG, JPG (max. 800×400px)</p>
+            <p>Click to replace & crop logo</p>
+            <p class="upload-hint">JPG, PNG, WEBP (max. 2MB)</p>
+            <input
+              type="file"
+              id="rawBrandLogo"
+              accept="image/*"
+              style="display:none;"
+              onchange="openBrandCropper(this)"
+            />
             <input
               type="file"
               name="image"
               id="brandLogo"
               accept="image/*"
               style="display:none;"
-              onchange="previewImage(this)"
             />
           </div>
 
@@ -118,7 +125,22 @@
     </div>
   </div>
 
+  <!-- Cropper Modal -->
+  <div class="modal-overlay" id="cropperModal">
+    <div class="cropper-modal">
+      <h3 style="margin-top:0; color:#fff;">Crop Brand Logo</h3>
+      <div class="cropper-container-box">
+        <img id="cropperImage" src="" style="max-width: 100%;">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" onclick="closeBrandCropperModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="confirmBrandCrop()">Crop & Save</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/loader.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
   <script src="/js/main.js"></script>
   <script>
     function generateSlug(name) {
@@ -126,23 +148,6 @@
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-");
       document.getElementById("brandSlug").value = slug;
-    }
-
-    function previewImage(input) {
-      const err = document.getElementById("brandImageError");
-      if (err) err.textContent = "";
-
-      if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const preview = document.getElementById("imagePreview");
-          const icon = document.getElementById("uploadIcon");
-          preview.src = e.target.result;
-          preview.style.display = "block";
-          icon.style.display = "none";
-        };
-        reader.readAsDataURL(input.files[0]);
-      }
     }
   </script>
 </body>

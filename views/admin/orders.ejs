@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Management - HypeHub Admin</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .orders-filter-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .orders-filter-bar input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      background: #14141c;
+      border: 1px solid #2b2b38;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .orders-filter-bar select {
+      padding: 10px 14px;
+      background: #14141c;
+      border: 1px solid #2b2b38;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .status-select-inline {
+      padding: 6px 10px;
+      background: #14141c;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .status-badge.pending {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffc107;
+    }
+    .status-badge.shipped {
+      background: rgba(77, 171, 247, 0.14);
+      color: #4dabf7;
+    }
+    .status-badge.out {
+      background: rgba(255, 107, 53, 0.16);
+      color: #ff6b35;
+    }
+    .user-cell-sub {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+    .btn-view-detail {
+      display: inline-block;
+      padding: 7px 12px;
+      background: #ff6b35;
+      color: #ffffff;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-view-detail:hover {
+      background: #e55a25;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="admin-main">
+      <div class="breadcrumb">
+        <span>Orders</span>
+      </div>
+
+      <div class="category-topbar">
+        <div>
+          <h2 class="page-title">Order Management</h2>
+          <p class="page-subtitle">View customer orders, update fulfillment statuses, and filter records.</p>
+        </div>
+        <% if (typeof returnRequestCount !== 'undefined' && returnRequestCount > 0) { %>
+          <a href="/admin/orders/returns" class="btn-primary" style="background: #ffc107; color: #0f0f0f;">
+            Return Requests (<%= returnRequestCount %>)
+          </a>
+        <% } %>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="success-msg" id="adminSuccess"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg" id="adminError"><%= error %></div>
+      <% } %>
+
+      <!-- Search, Filter & Sort -->
+      <form action="/admin/orders" method="GET" id="ordersFilterForm" class="orders-filter-bar">
+        <input
+          type="text"
+          name="search"
+          placeholder="Search by Order ID, user name, email, phone, or product..."
+          value="<%= search %>"
+        />
+
+        <select name="status" onchange="document.getElementById('ordersFilterForm').submit()">
+          <option value="">All Statuses</option>
+          <option value="Pending" <%= status === 'Pending' ? 'selected' : '' %>>Pending / Placed</option>
+          <option value="Shipped" <%= status === 'Shipped' ? 'selected' : '' %>>Shipped</option>
+          <option value="Out for Delivery" <%= status === 'Out for Delivery' ? 'selected' : '' %>>Out for Delivery</option>
+          <option value="Delivered" <%= status === 'Delivered' ? 'selected' : '' %>>Delivered</option>
+          <option value="Cancelled" <%= status === 'Cancelled' ? 'selected' : '' %>>Cancelled</option>
+          <option value="Return Requested" <%= status === 'Return Requested' ? 'selected' : '' %>>Return Requested</option>
+          <option value="Returned" <%= status === 'Returned' ? 'selected' : '' %>>Returned</option>
+        </select>
+
+        <select name="sort" onchange="document.getElementById('ordersFilterForm').submit()">
+          <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Date: Newest First</option>
+          <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Date: Oldest First</option>
+          <option value="amount-high" <%= sort === 'amount-high' ? 'selected' : '' %>>Amount: High to Low</option>
+          <option value="amount-low" <%= sort === 'amount-low' ? 'selected' : '' %>>Amount: Low to High</option>
+        </select>
+
+        <button type="submit" class="btn-search">Search</button>
+
+        <% if (search || status || (sort && sort !== 'newest')) { %>
+          <a href="/admin/orders" class="btn-clear">✕ Clear</a>
+        <% } %>
+      </form>
+
+      <!-- Orders Table -->
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ORDER ID</th>
+              <th>ORDER DATE</th>
+              <th>USER DETAILS</th>
+              <th>TOTAL</th>
+              <th>STATUS</th>
+              <th>CHANGE STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (orders && orders.length > 0) { %>
+              <% orders.forEach(order => { %>
+                <%
+                  const userName = order.userId ? order.userId.fullName : (order.shippingAddress ? order.shippingAddress.fullName : 'N/A');
+                  const userEmail = order.userId ? order.userId.email : '';
+                  const userPhone = (order.shippingAddress && order.shippingAddress.phone) || (order.userId && order.userId.phone) || '';
+
+                  let badgeClass = 'pending';
+                  if (order.orderStatus === 'Delivered') badgeClass = 'active';
+                  else if (order.orderStatus === 'Cancelled') badgeClass = 'blocked';
+                  else if (order.orderStatus === 'Shipped') badgeClass = 'shipped';
+                  else if (order.orderStatus === 'Out for Delivery') badgeClass = 'out';
+                %>
+                <tr>
+                  <td>
+                    <strong style="color: #fff;"><%= order.orderId %></strong>
+                    <div class="user-cell-sub"><%= order.items.length %> <%= order.items.length === 1 ? 'item' : 'items' %> &middot; <%= order.paymentMethod %></div>
+                  </td>
+
+                  <td>
+                    <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                    <div class="user-cell-sub">
+                      <%= new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
+                    </div>
+                  </td>
+
+                  <td>
+                    <strong style="color: #fff;"><%= userName %></strong>
+                    <% if (userEmail) { %>
+                      <div class="user-cell-sub"><%= userEmail %></div>
+                    <% } %>
+                    <% if (userPhone) { %>
+                      <div class="user-cell-sub"><%= userPhone %></div>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <strong style="color: #ff6b35;">₹<%= order.finalAmount %></strong>
+                    <div class="user-cell-sub"><%= order.paymentStatus %></div>
+                  </td>
+
+                  <td>
+                    <span class="status-badge <%= badgeClass %>"><%= order.orderStatus %></span>
+                    <% const hasItemReturnReq = order.items && order.items.some(i => i.status === 'Return Requested'); %>
+                    <% if (hasItemReturnReq && order.orderStatus !== 'Return Requested') { %>
+                      <div class="user-cell-sub" style="color: #ffc107; font-weight: 700;">Return Requested</div>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <%
+                      const nextMap = {
+                        Placed: ['Pending', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+                        Pending: ['Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+                        Confirmed: ['Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+                        Shipped: ['Out for Delivery', 'Delivered', 'Cancelled'],
+                        'Out for Delivery': ['Delivered', 'Cancelled']
+                      };
+                      const nextOptions = nextMap[order.orderStatus] || [];
+                    %>
+                    <% if (order.orderStatus === 'Return Requested' || hasItemReturnReq) { %>
+                      <a href="/admin/orders/returns" class="btn-view-detail" style="background: #ffc107; color: #0f0f0f;">Handle Return</a>
+                    <% } else if (nextOptions.length === 0) { %>
+                      <span class="user-cell-sub">Finalized</span>
+                    <% } else { %>
+                      <form action="/admin/orders/<%= order.orderId %>/status" method="POST">
+                        <input type="hidden" name="redirectTo" value="list"/>
+                        <select name="status" class="status-select-inline" onchange="this.form.submit()">
+                          <option value="" selected disabled><%= order.orderStatus %></option>
+                          <% nextOptions.forEach(opt => { %>
+                            <option value="<%= opt %>"><%= opt %></option>
+                          <% }) %>
+                        </select>
+                      </form>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <a href="/admin/orders/<%= order.orderId %>" class="btn-view-detail">View Detail</a>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="7" class="empty-row">No orders found.</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-wrap">
+        <div class="pagination-info">
+          <% if (totalOrders > 0) { %>
+            Showing <%= (currentPage - 1) * limit + 1 %> - <%= Math.min(currentPage * limit, totalOrders) %> of <%= totalOrders %> orders
+          <% } else { %>
+            No orders found.
+          <% } %>
+        </div>
+
+        <% if (totalPages > 1) { %>
+          <%
+            const buildPageUrl = (p) => {
+              const params = new URLSearchParams();
+              params.set('page', p);
+              if (search) params.set('search', search);
+              if (status) params.set('status', status);
+              if (sort) params.set('sort', sort);
+              return '/admin/orders?' + params.toString();
+            };
+          %>
+          <div class="pagination">
+            <% if (currentPage > 1) { %>
+              <a href="<%= buildPageUrl(currentPage - 1) %>" class="page-btn">&lsaquo;</a>
+            <% } %>
+
+            <% for (let i = 1; i <= totalPages; i++) { %>
+              <a href="<%= buildPageUrl(i) %>" class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                <%= i %>
+              </a>
+            <% } %>
+
+            <% if (currentPage < totalPages) { %>
+              <a href="<%= buildPageUrl(currentPage + 1) %>" class="page-btn">&rsaquo;</a>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/loader.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

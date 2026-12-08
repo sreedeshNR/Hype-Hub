@@ -19,6 +19,8 @@ const getAddresses = async (req, res,next) => {
   }
 };
 
+const getSafeRedirect = (value) => (value === "/checkout" ? "/checkout" : "/addresses");
+
 // GET /addresses/add
 const getAddAddress = (req, res) => {
   res.status(200).render("user/profile/add-address", {
@@ -26,6 +28,7 @@ const getAddAddress = (req, res) => {
     user: req.session.user,
     errors: {},
     formData: {},
+    redirectTo: getSafeRedirect(req.query.redirect),
   });
 };
 
@@ -35,8 +38,10 @@ const postAddAddress = async (req, res,next) => {
     const {
       fullName, phone, addressLine,
       landmark, city, state,
-      pincode, addressType, isDefault,
+      pincode, addressType, isDefault, redirectTo,
     } = req.body;
+
+    const targetRedirect = getSafeRedirect(redirectTo);
 
     const errors = validateAddress({ fullName, phone, addressLine, city, state, pincode });
     if (Object.keys(errors).length > 0) {
@@ -45,6 +50,7 @@ const postAddAddress = async (req, res,next) => {
         user: req.session.user,
         errors,
         formData: req.body,
+        redirectTo: targetRedirect,
       });
     }
 
@@ -55,7 +61,7 @@ const postAddAddress = async (req, res,next) => {
     })
 
     req.session.success = "Address added successfully!";
-    res.redirect("/addresses")
+    res.redirect(targetRedirect);
 
   } catch (error) {
     next(error)
@@ -66,18 +72,20 @@ const postAddAddress = async (req, res,next) => {
 // GET /addresses/edit/:id
 const getEditAddress = async (req, res,next) => {
   try {
+    const targetRedirect = getSafeRedirect(req.query.redirect);
     const address = await addressService.getAddressById(
       req.params.id,
       req.session.user._id
     );
 
-    if (!address) return res.redirect("/addresses");
+    if (!address) return res.redirect(targetRedirect);
 
     res.status(200).render("user/profile/edit-address", {
       title: "Edit Address",
       user: req.session.user,
       address,
       errors: {},
+      redirectTo: targetRedirect,
     });
   } catch (error) {
     next(error)
@@ -91,8 +99,10 @@ const postEditAddress = async (req, res,next) => {
     const {
       fullName, phone, addressLine,
       landmark, city, state,
-      pincode, addressType, isDefault,
+      pincode, addressType, isDefault, redirectTo,
     } = req.body;
+
+    const targetRedirect = getSafeRedirect(redirectTo);
 
     const errors = validateAddress({ fullName, phone, addressLine, city, state, pincode });
     if (Object.keys(errors).length > 0) {
@@ -102,6 +112,7 @@ const postEditAddress = async (req, res,next) => {
         user: req.session.user,
         address,
         errors,
+        redirectTo: targetRedirect,
       });
     }
 
@@ -116,11 +127,25 @@ const postEditAddress = async (req, res,next) => {
 
     req.session.success = "Address Updated successfully!";
 
-    res.redirect("/addresses");
+    res.redirect(targetRedirect);
 
   } catch (error) {
     next(error)
 
+  }
+};
+
+
+// POST /addresses/set-default/:id
+const setDefaultAddress = async (req, res, next) => {
+  try {
+    const updated = await addressService.setDefaultAddress(req.params.id, req.session.user._id);
+    if (!updated) {
+      return res.status(404).json({ success: false, message: "Address not found." });
+    }
+    return res.status(200).json({ success: true, message: "Default address updated." });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -146,5 +171,6 @@ module.exports = {
   postAddAddress,
   getEditAddress,
   postEditAddress,
+  setDefaultAddress,
   deleteAddress,
 };

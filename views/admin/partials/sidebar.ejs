@@ -24,6 +24,18 @@
       <img src="/images/icons/products.svg" width="16" height="16" alt="Products"/>
       Products
     </a>
+    <a href="/admin/orders" class="nav-item <%= title === 'Order Management' ? 'active' : '' %>">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
+      </svg>
+      Orders
+    </a>
+    <a href="/admin/inventory" class="nav-item <%= title === 'Inventory Management' ? 'active' : '' %>">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+      </svg>
+      Inventory
+    </a>
   </nav>
 
   <a href="/admin/logout" class="sidebar-logout">

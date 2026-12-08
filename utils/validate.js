@@ -263,9 +263,26 @@ const validateVariant = (data) => {
       Number(s.quantity) < 0  // Stops negative stock
     );
 
-    if(invalidSize){
+    const seenSizes = new Set();
+    const duplicateSizes = new Set();
+    for (const s of data.sizes) {
+      if (s.size !== "" && !isNaN(s.size)) {
+        const sizeNum = Number(s.size);
+        if (seenSizes.has(sizeNum)) {
+          duplicateSizes.add(sizeNum);
+        } else {
+          seenSizes.add(sizeNum);
+        }
+      }
+    }
+
+    if (invalidSize && duplicateSizes.size > 0) {
+      errors.sizes = `Sizes must be valid EU sizes (30-50), quantity cannot be negative, and duplicate sizes (${[...duplicateSizes].join(", ")}) are not allowed.`;
+    } else if (invalidSize) {
       // Fixed the typo: 'errors.size' is now 'errors.sizes' to match your EJS perfectly!
       errors.sizes = "Sizes must be valid EU sizes (30-50) and quantity cannot be negative.";
+    } else if (duplicateSizes.size > 0) {
+      errors.sizes = `Duplicate size(s) are not allowed (${[...duplicateSizes].join(", ")}). Each size can only be added once.`;
     }
   }
 
@@ -275,6 +292,58 @@ const validateVariant = (data) => {
 
   return errors;
 }
+
+const validateOrderReason = (reason, { required = true, label = "Reason" } = {}) => {
+  const cleanReason = typeof reason === "string" ? reason.trim().replace(/\s+/g, " ") : "";
+
+  if (!cleanReason) {
+    if (required) {
+      return { valid: false, cleanReason, message: `${label} is required.` };
+    }
+    return { valid: true, cleanReason: "", message: "" };
+  }
+
+  if (cleanReason.length < 10) {
+    return {
+      valid: false,
+      cleanReason,
+      message: `${label} must be at least 10 characters long.`,
+    };
+  }
+
+  if (cleanReason.length > 300) {
+    return {
+      valid: false,
+      cleanReason,
+      message: `${label} cannot exceed 300 characters.`,
+    };
+  }
+
+  if (/(.)\1{4,}/i.test(cleanReason)) {
+    return {
+      valid: false,
+      cleanReason,
+      message: `Please enter a genuine ${label.toLowerCase()} without repeated characters.`,
+    };
+  }
+
+  const realWords = cleanReason.split(" ").filter((word) => /[a-zA-Z]{2,}/.test(word));
+  if (realWords.length < 2) {
+    return {
+      valid: false,
+      cleanReason,
+      message: `Please enter a clear ${label.toLowerCase()} with at least 2 words.`,
+    };
+  }
+
+  return { valid: true, cleanReason, message: "" };
+};
+
+const validateReturnReason = (reason) =>
+  validateOrderReason(reason, { required: true, label: "Return reason" });
+
+const validateCancelReason = (reason) =>
+  validateOrderReason(reason, { required: false, label: "Cancellation reason" });
 
 module.exports = {
   validateRegister,
@@ -287,4 +356,6 @@ module.exports = {
   validateBrand,
   validateProduct,
   validateVariant,
+  validateReturnReason,
+  validateCancelReason,
 };

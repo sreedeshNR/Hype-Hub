@@ -5,6 +5,136 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Dashboard - HypeHub Admin</title>
   <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .stat-sub {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #888;
+    }
+    .mini-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .mini-stat-card {
+      background: #14141c;
+      border: 1px solid #242432;
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.2s;
+    }
+    .mini-stat-card:hover {
+      border-color: #ff6b35;
+    }
+    .mini-label {
+      font-size: 11px;
+      color: #888;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .mini-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .mini-value.warn { color: #ffc107; }
+    .mini-value.danger { color: #ff4444; }
+    .mini-value.ok { color: #44cc44; }
+    .pipeline-card {
+      background: #1a1a1a;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    .section-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .section-top h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+    }
+    .view-all-link {
+      color: #ff6b35;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .view-all-link:hover { text-decoration: underline; }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .pipeline-pill {
+      background: #111116;
+      border: 1px solid #252530;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .pipeline-pill .count {
+      font-size: 22px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .pipeline-pill .label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .dashboard-panels {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .panel-card {
+      background: #1a1a1a;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #242424;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #111;
+    }
+    .status-badge.low-stock {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffc107;
+    }
+    @media (max-width: 1100px) {
+      .stats-grid, .mini-stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .pipeline-grid { grid-template-columns: repeat(3, 1fr); }
+      .dashboard-panels { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
 
@@ -13,14 +143,215 @@
     <%- include('partials/sidebar') %>
 
     <div class="admin-main">
-      <h2 class="page-title">Dashboard</h2>
-      <p class="page-subtitle">Welcome back, <%= admin.fullName %>!</p>
+      <div class="category-topbar">
+        <div>
+          <h2 class="page-title">Dashboard</h2>
+          <p class="page-subtitle">Welcome back, <%= admin.fullName %>! Here is your live HypeHub store overview.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <a href="/admin/products/add" class="btn-primary">+ Add Product</a>
+        </div>
+      </div>
 
-      <!-- Stats Cards -->
+      <!-- Primary KPI Cards -->
       <div class="stats-grid">
         <div class="stat-card">
+          <p class="stat-label">TOTAL REVENUE</p>
+          <h2 class="stat-value">₹<%= stats.totalRevenue %></h2>
+          <div class="stat-sub"><%= stats.deliveredOrders %> delivered &middot; ₹<%= stats.pendingRevenue %> pending COD</div>
+        </div>
+
+        <div class="stat-card">
+          <p class="stat-label">TOTAL ORDERS</p>
+          <h2 class="stat-value" style="color: #ffffff;"><%= stats.totalOrders %></h2>
+          <div class="stat-sub"><%= stats.pendingOrders %> pending &middot; <%= stats.shippedOrders %> in transit</div>
+        </div>
+
+        <div class="stat-card">
+          <p class="stat-label">PRODUCTS STATUS</p>
+          <h2 class="stat-value" style="color: #44cc44;"><%= stats.listedProducts %> <span style="font-size: 16px; color: #777;">/ <%= stats.totalProducts %></span></h2>
+          <div class="stat-sub"><%= stats.unlistedProducts %> unlisted &middot; <%= stats.totalUnits %> units in stock</div>
+        </div>
+
+        <div class="stat-card">
           <p class="stat-label">TOTAL USERS</p>
-          <h2 class="stat-value"><%= totalUsers %></h2>
+          <h2 class="stat-value" style="color: #4dabf7;"><%= stats.totalUsers %></h2>
+          <div class="stat-sub"><%= stats.blockedUsers %> blocked accounts</div>
+        </div>
+      </div>
+
+      <!-- Secondary Catalog & Stock Cards -->
+      <div class="mini-stats-grid">
+        <a href="/admin/inventory?stockStatus=low-stock" class="mini-stat-card">
+          <div>
+            <div class="mini-label">Low Stock Products</div>
+            <div class="mini-value warn"><%= stats.lowStockCount %></div>
+          </div>
+          <span style="font-size: 12px; color: #888;">Review &rarr;</span>
+        </a>
+
+        <a href="/admin/inventory?stockStatus=out-of-stock" class="mini-stat-card">
+          <div>
+            <div class="mini-label">Out of Stock</div>
+            <div class="mini-value danger"><%= stats.outOfStockCount %></div>
+          </div>
+          <span style="font-size: 12px; color: #888;">Restock &rarr;</span>
+        </a>
+
+        <a href="/admin/categories" class="mini-stat-card">
+          <div>
+            <div class="mini-label">Active Categories</div>
+            <div class="mini-value ok"><%= stats.totalCategories %></div>
+          </div>
+          <span style="font-size: 12px; color: #888;">Manage &rarr;</span>
+        </a>
+
+        <a href="/admin/brands" class="mini-stat-card">
+          <div>
+            <div class="mini-label">Active Brands</div>
+            <div class="mini-value"><%= stats.totalBrands %></div>
+          </div>
+          <span style="font-size: 12px; color: #888;">Manage &rarr;</span>
+        </a>
+      </div>
+
+      <!-- Order Status Pipeline -->
+      <div class="pipeline-card">
+        <div class="section-top">
+          <h3>ORDER STATUS BREAKDOWN</h3>
+          <a href="/admin/orders" class="view-all-link">Manage Orders &rarr;</a>
+        </div>
+
+        <div class="pipeline-grid">
+          <div class="pipeline-pill">
+            <div class="count" style="color: #ffc107;"><%= stats.pendingOrders %></div>
+            <div class="label">Pending / Placed</div>
+          </div>
+          <div class="pipeline-pill">
+            <div class="count" style="color: #4dabf7;"><%= stats.shippedOrders %></div>
+            <div class="label">Shipped / Out</div>
+          </div>
+          <div class="pipeline-pill">
+            <div class="count" style="color: #44cc44;"><%= stats.deliveredOrders %></div>
+            <div class="label">Delivered</div>
+          </div>
+          <div class="pipeline-pill">
+            <div class="count" style="color: #ff4444;"><%= stats.cancelledOrders %></div>
+            <div class="label">Cancelled</div>
+          </div>
+          <div class="pipeline-pill">
+            <div class="count" style="color: #ff6b35;"><%= stats.returnOrders %></div>
+            <div class="label">Returns</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders & Product Alerts -->
+      <div class="dashboard-panels">
+        <!-- Recent Orders -->
+        <div class="panel-card">
+          <div class="section-top">
+            <h3>RECENT ORDERS</h3>
+            <a href="/admin/orders" class="view-all-link">View All &rarr;</a>
+          </div>
+
+          <% if (stats.recentOrders && stats.recentOrders.length > 0) { %>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>ORDER ID</th>
+                    <th>CUSTOMER</th>
+                    <th>TOTAL</th>
+                    <th>STATUS</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% stats.recentOrders.forEach(order => { %>
+                    <%
+                      let badgeClass = '';
+                      if (order.orderStatus === 'Delivered') badgeClass = 'active';
+                      else if (order.orderStatus === 'Cancelled') badgeClass = 'blocked';
+                    %>
+                    <tr>
+                      <td>
+                        <strong style="color: #fff;"><%= order.orderId %></strong><br/>
+                        <span style="font-size: 11px; color: #777;">
+                          <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) %>
+                        </span>
+                      </td>
+                      <td>
+                        <span style="color: #ddd;"><%= order.userId ? order.userId.fullName : (order.shippingAddress ? order.shippingAddress.fullName : 'N/A') %></span>
+                      </td>
+                      <td style="color: #ff6b35; font-weight: 700;">₹<%= order.finalAmount %></td>
+                      <td><span class="status-badge <%= badgeClass %>"><%= order.orderStatus %></span></td>
+                      <td><a href="/admin/orders/<%= order.orderId %>" class="view-all-link">View</a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <p style="color: #777; font-size: 13px; margin: 0;">No orders placed yet.</p>
+          <% } %>
+        </div>
+
+        <!-- Right Column: Stock Alerts & Top Products -->
+        <div>
+          <div class="panel-card">
+            <div class="section-top">
+              <h3>PRODUCT STOCK ALERTS</h3>
+              <a href="/admin/inventory" class="view-all-link">Inventory &rarr;</a>
+            </div>
+
+            <% if (stats.stockAlertItems && stats.stockAlertItems.length > 0) { %>
+              <% stats.stockAlertItems.forEach(item => { %>
+                <div class="list-row">
+                  <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <% if (item.image) { %>
+                      <img src="<%= item.image %>" alt="<%= item.productName %>" class="list-thumb"/>
+                    <% } %>
+                    <div style="min-width: 0;">
+                      <div style="font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= item.productName %></div>
+                      <div style="font-size: 11px; color: #888;"><%= item.color %> &middot; <%= item.totalStock %> left</div>
+                    </div>
+                  </div>
+                  <span class="status-badge <%= item.stockStatus === 'out-of-stock' ? 'blocked' : 'low-stock' %>">
+                    <%= item.stockStatus === 'out-of-stock' ? 'Out of Stock' : 'Low Stock' %>
+                  </span>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color: #44cc44; font-size: 13px; margin: 0;">All products are well stocked!</p>
+            <% } %>
+          </div>
+
+          <div class="panel-card">
+            <div class="section-top">
+              <h3>TOP SELLING PRODUCTS</h3>
+              <a href="/admin/products" class="view-all-link">Products &rarr;</a>
+            </div>
+
+            <% if (stats.topProducts && stats.topProducts.length > 0) { %>
+              <% stats.topProducts.forEach(prod => { %>
+                <div class="list-row">
+                  <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <% if (prod.image) { %>
+                      <img src="<%= prod.image %>" alt="<%= prod.productName %>" class="list-thumb"/>
+                    <% } %>
+                    <div style="min-width: 0;">
+                      <div style="font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= prod.productName %></div>
+                      <div style="font-size: 11px; color: #888;"><%= prod.unitsSold %> units sold</div>
+                    </div>
+                  </div>
+                  <strong style="color: #ff6b35; font-size: 13px;">₹<%= prod.revenue %></strong>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color: #777; font-size: 13px; margin: 0;">No product sales recorded yet.</p>
+            <% } %>
+          </div>
         </div>
       </div>
 

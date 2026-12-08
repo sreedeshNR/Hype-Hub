@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inventory Management - HypeHub Admin</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #14141c;
+      border: 1px solid #252532;
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .stat-value.accent { color: #ff6b35; }
+    .stat-value.warn { color: #ffc107; }
+    .stat-value.danger { color: #ff4444; }
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .filter-bar input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      background: #14141c;
+      border: 1px solid #2b2b38;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+    }
+    .filter-bar select {
+      padding: 10px 12px;
+      background: #14141c;
+      border: 1px solid #2b2b38;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .size-stock-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .size-pill-input {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0e0e14;
+      border: 1px solid #2d2d3a;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .size-pill-input.zero {
+      border-color: rgba(255, 68, 68, 0.55);
+      background: rgba(255, 68, 68, 0.08);
+    }
+    .size-pill-input.low {
+      border-color: rgba(255, 193, 7, 0.55);
+      background: rgba(255, 193, 7, 0.08);
+    }
+    .size-pill-input span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #aaa;
+      white-space: nowrap;
+    }
+    .size-pill-input input {
+      width: 56px;
+      padding: 4px 6px;
+      background: #181822;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .status-badge.low-stock {
+      background: rgba(255, 193, 7, 0.14);
+      color: #ffc107;
+    }
+    .btn-save-stock {
+      padding: 7px 12px;
+      background: #ff6b35;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .btn-save-stock:hover { background: #e55a25; }
+    .btn-save-stock:disabled { background: #333; color: #777; cursor: not-allowed; }
+    .inventory-toast {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="admin-main">
+      <div class="breadcrumb">
+        <span>Inventory</span>
+      </div>
+
+      <div class="category-topbar">
+        <div>
+          <h2 class="page-title">Inventory &amp; Stock Management</h2>
+          <p class="page-subtitle">Monitor stock levels across sizes and restock products directly.</p>
+        </div>
+        <a href="/admin/products/add" class="btn-primary">+ Add New Product</a>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Active Products</div>
+          <div class="stat-value"><%= stats.totalProducts %></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Stock Units</div>
+          <div class="stat-value accent" id="statTotalUnits"><%= stats.totalUnits %></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Low Stock Items</div>
+          <div class="stat-value warn"><%= stats.lowStockCount %></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Out of Stock</div>
+          <div class="stat-value danger"><%= stats.outOfStockCount %></div>
+        </div>
+      </div>
+
+      <div id="inventoryToast" class="inventory-toast"></div>
+
+      <!-- Search, Filter & Sort -->
+      <form action="/admin/inventory" method="GET" id="inventoryFilterForm" class="filter-bar">
+        <input
+          type="text"
+          name="search"
+          placeholder="Search by product, brand, or color..."
+          value="<%= search %>"
+        />
+
+        <select name="category" onchange="document.getElementById('inventoryFilterForm').submit()">
+          <option value="">All Categories</option>
+          <% categories.forEach(cat => { %>
+            <option value="<%= cat._id %>" <%= category === String(cat._id) ? 'selected' : '' %>><%= cat.name %></option>
+          <% }) %>
+        </select>
+
+        <select name="brand" onchange="document.getElementById('inventoryFilterForm').submit()">
+          <option value="">All Brands</option>
+          <% brands.forEach(b => { %>
+            <option value="<%= b._id %>" <%= brand === String(b._id) ? 'selected' : '' %>><%= b.name %></option>
+          <% }) %>
+        </select>
+
+        <select name="stockStatus" onchange="document.getElementById('inventoryFilterForm').submit()">
+          <option value="">All Stock States</option>
+          <option value="in-stock" <%= stockStatus === 'in-stock' ? 'selected' : '' %>>In Stock</option>
+          <option value="low-stock" <%= stockStatus === 'low-stock' ? 'selected' : '' %>>Low Stock</option>
+          <option value="out-of-stock" <%= stockStatus === 'out-of-stock' ? 'selected' : '' %>>Out of Stock</option>
+        </select>
+
+        <select name="sort" onchange="document.getElementById('inventoryFilterForm').submit()">
+          <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest First</option>
+          <option value="stock-low" <%= sort === 'stock-low' ? 'selected' : '' %>>Stock: Low to High</option>
+          <option value="stock-high" <%= sort === 'stock-high' ? 'selected' : '' %>>Stock: High to Low</option>
+          <option value="name-az" <%= sort === 'name-az' ? 'selected' : '' %>>Name: A to Z</option>
+        </select>
+
+        <button type="submit" class="btn-search">Search</button>
+
+        <% if (search || category || brand || stockStatus || (sort && sort !== 'newest')) { %>
+          <a href="/admin/inventory" class="btn-clear">✕ Clear</a>
+        <% } %>
+      </form>
+
+      <!-- Inventory Table -->
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>PRODUCT</th>
+              <th>COLOR / PRICE</th>
+              <th>SIZE-WISE STOCK (EU)</th>
+              <th>TOTAL</th>
+              <th>STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (items && items.length > 0) { %>
+              <% items.forEach(item => { %>
+                <%
+                  let statusLabel = 'In Stock';
+                  let badgeClass = 'active';
+                  if (item.stockStatus === 'out-of-stock') {
+                    statusLabel = 'Out of Stock';
+                    badgeClass = 'blocked';
+                  } else if (item.stockStatus === 'low-stock') {
+                    statusLabel = 'Low Stock';
+                    badgeClass = 'low-stock';
+                  }
+                %>
+                <tr id="inv-row-<%= item.variantId || item._id %>">
+                  <td>
+                    <div class="category-name-cell">
+                      <% if (item.image) { %>
+                        <img src="<%= item.image %>" alt="<%= item.productName %>" class="category-thumb"/>
+                      <% } else { %>
+                        <div class="category-thumb-placeholder"></div>
+                      <% } %>
+                      <div>
+                        <strong style="color: #fff;"><%= item.productName %></strong><br/>
+                        <span style="font-size: 11px; color: #777;"><%= item.brandName %> &middot; <%= item.categoryName %></span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div style="color: #ddd; font-size: 13px;"><%= item.color %></div>
+                    <div style="color: #ff6b35; font-size: 12px; font-weight: 700;">
+                      ₹<%= item.salePrice > 0 ? item.salePrice : item.regularPrice %>
+                    </div>
+                  </td>
+
+                  <td>
+                    <% if (item.variantId && item.sizes.length > 0) { %>
+                      <div class="size-stock-grid" id="sizes-<%= item.variantId %>">
+                        <% item.sizes.forEach(s => { %>
+                          <%
+                            let pillClass = '';
+                            if (s.quantity === 0) pillClass = 'zero';
+                            else if (s.quantity <= 3) pillClass = 'low';
+                          %>
+                          <label class="size-pill-input <%= pillClass %>">
+                            <span><%= s.size %></span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              data-size="<%= s.size %>"
+                              value="<%= s.quantity %>"
+                              oninput="highlightSizeInput(this)"
+                            />
+                          </label>
+                        <% }) %>
+                      </div>
+                    <% } else { %>
+                      <span style="color: #777; font-size: 12px;">No sizes configured</span>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <strong id="total-<%= item.variantId || item._id %>" style="font-size: 15px; color: #fff;"><%= item.totalStock %></strong>
+                    <div style="font-size: 11px; color: #777;">units</div>
+                  </td>
+
+                  <td>
+                    <span id="badge-<%= item.variantId || item._id %>" class="status-badge <%= badgeClass %>">
+                      <%= statusLabel %>
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="action-btns">
+                      <% if (item.variantId && item.sizes.length > 0) { %>
+                        <button
+                          type="button"
+                          class="btn-save-stock"
+                          onclick="saveVariantStock('<%= item.variantId %>', this)"
+                        >Save</button>
+                      <% } %>
+                      <a href="/admin/products/edit/<%= item._id %>" class="action-btn" title="Edit Product">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="#aaaaaa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                          <path d="M12 20h9"></path>
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="6" class="empty-row">No inventory items match your filters.</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-wrap">
+        <div class="pagination-info">
+          <% if (totalItems > 0) { %>
+            Showing <%= (currentPage - 1) * limit + 1 %> - <%= Math.min(currentPage * limit, totalItems) %> of <%= totalItems %> products
+          <% } else { %>
+            No products found.
+          <% } %>
+        </div>
+
+        <% if (totalPages > 1) { %>
+          <%
+            const buildPageUrl = (p) => {
+              const params = new URLSearchParams();
+              params.set('page', p);
+              if (search) params.set('search', search);
+              if (category) params.set('category', category);
+              if (brand) params.set('brand', brand);
+              if (stockStatus) params.set('stockStatus', stockStatus);
+              if (sort) params.set('sort', sort);
+              return '/admin/inventory?' + params.toString();
+            };
+          %>
+          <div class="pagination">
+            <% if (currentPage > 1) { %>
+              <a href="<%= buildPageUrl(currentPage - 1) %>" class="page-btn">&lsaquo;</a>
+            <% } %>
+            <% for (let i = 1; i <= totalPages; i++) { %>
+              <a href="<%= buildPageUrl(i) %>" class="page-btn <%= currentPage === i ? 'active' : '' %>"><%= i %></a>
+            <% } %>
+            <% if (currentPage < totalPages) { %>
+              <a href="<%= buildPageUrl(currentPage + 1) %>" class="page-btn">&rsaquo;</a>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/js/loader.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    function showInventoryToast(message, isSuccess = true) {
+      const toast = document.getElementById('inventoryToast');
+      if (!toast) return;
+      toast.style.display = 'block';
+      toast.style.backgroundColor = isSuccess ? '#1a2a1a' : '#2a1a1a';
+      toast.style.color = isSuccess ? '#44cc44' : '#ff4444';
+      toast.style.border = isSuccess ? '1px solid #114411' : '1px solid #441111';
+      toast.textContent = message;
+
+      clearTimeout(window.invToastTimer);
+      window.invToastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
+    function highlightSizeInput(input) {
+      const pill = input.closest('.size-pill-input');
+      if (!pill) return;
+      const val = Number(input.value);
+      pill.classList.remove('zero', 'low');
+      if (input.value === '' || isNaN(val) || val < 0) return;
+      if (val === 0) pill.classList.add('zero');
+      else if (val <= 3) pill.classList.add('low');
+    }
+
+    async function saveVariantStock(variantId, btn) {
+      const container = document.getElementById(`sizes-${variantId}`);
+      if (!container) return;
+
+      const inputs = container.querySelectorAll('input[data-size]');
+      const sizes = [];
+
+      for (const input of inputs) {
+        const raw = input.value.trim();
+        const qty = Number(raw);
+        if (raw === '' || isNaN(qty) || !Number.isInteger(qty) || qty < 0) {
+          input.style.borderColor = '#ff4444';
+          showInventoryToast(`Invalid quantity for size ${input.dataset.size}. Must be 0 or higher whole number.`, false);
+          return;
+        }
+        input.style.borderColor = '#333';
+        sizes.push({
+          size: Number(input.dataset.size),
+          quantity: qty,
+        });
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch('/admin/inventory/update-stock', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify({ variantId, sizes }),
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const totalEl = document.getElementById(`total-${variantId}`);
+          if (totalEl) totalEl.textContent = data.totalStock;
+
+          const badgeEl = document.getElementById(`badge-${variantId}`);
+          if (badgeEl) {
+            badgeEl.classList.remove('active', 'blocked', 'low-stock');
+            if (data.stockStatus === 'out-of-stock') {
+              badgeEl.classList.add('blocked');
+              badgeEl.textContent = 'Out of Stock';
+            } else if (data.stockStatus === 'low-stock') {
+              badgeEl.classList.add('low-stock');
+              badgeEl.textContent = 'Low Stock';
+            } else {
+              badgeEl.classList.add('active');
+              badgeEl.textContent = 'In Stock';
+            }
+          }
+
+          showInventoryToast('Stock updated successfully.', true);
+        } else {
+          showInventoryToast(data.message || 'Failed to update stock.', false);
+        }
+      } catch (err) {
+        console.error(err);
+        showInventoryToast('Something went wrong while updating stock.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+      }
+    }
+  </script>
+</body>
+</html>

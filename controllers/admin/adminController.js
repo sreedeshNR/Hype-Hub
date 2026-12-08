@@ -4,20 +4,20 @@ const User = require("../../models/User");
 
 // GET /admin/dashboard
 
-const getDashboard = async (req, res,next) => {
+const getDashboard = async (req, res, next) => {
   try {
-    const totalUsers = await User.countDocuments({ role: "USER",isVerified: true });
+    const stats = await adminService.getDashboardStats();
 
     res.render("admin/dashboard", {
       title: "Dashboard",
       admin: req.session.admin,
-      totalUsers,
+      totalUsers: stats.totalUsers,
+      stats,
       layout: false,
     });
 
   } catch (error) {
-    next(error)
-
+    next(error);
   }
 };
 

@@ -25,6 +25,7 @@
 
       <div class="address-form-wrap">
    <form action="/addresses/edit/<%= address._id %>" method="POST">
+   <input type="hidden" name="redirectTo" value="<%= typeof redirectTo !== 'undefined' ? redirectTo : '/addresses' %>"/>
 
   <p class="form-section-title">— PERSONAL DETAILS</p>
   <div class="form-row">
@@ -101,7 +102,7 @@
   </div>
 
   <div class="form-actions">
-    <a href="/addresses" class="btn-cancel">CANCEL</a>
+    <a href="<%= typeof redirectTo !== 'undefined' ? redirectTo : '/addresses' %>" class="btn-cancel">CANCEL</a>
     <button type="submit" class="btn-primary">SAVE ADDRESS</button>
   </div>
 

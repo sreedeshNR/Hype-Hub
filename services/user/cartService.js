@@ -1,8 +1,9 @@
+const Wishlist = require("../../models/Wishlist")
 const Cart = require('../../models/Cart');
 const Product = require('../../models/Product');
 const Variant = require('../../models/Variant');
 
-const MAX_QTY_PER_ITEM = 5; 
+const MAX_QTY_PER_ITEM = 5;
 
 const getCart = async (userId) => {
     let cart = await Cart.findOne({ userId }).populate({
@@ -27,7 +28,7 @@ const getCart = async (userId) => {
             } else {
                 const activePrice = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
                 const sizeData = variant.sizes ? variant.sizes.find(s => s.size === item.size) : null;
-                
+
                 item.price = activePrice;
                 item.image = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
                 item.color = variant.color;
@@ -71,27 +72,32 @@ const addToCart = async (userId, productId, variantId, size) => {
     }
 
     const existingItemIndex = cart.items.findIndex(
-        item => item.productId.toString() === productId && 
-                item.variantId.toString() === variantId && 
-                item.size === Number(size)
+        item => item.productId.toString() === productId &&
+            item.variantId.toString() === variantId &&
+            item.size === Number(size)
     );
 
     if (existingItemIndex > -1) {
         let currentQty = cart.items[existingItemIndex].quantity;
-        
+
         if (currentQty >= MAX_QTY_PER_ITEM) {
             throw { status: 400, message: `Maximum limit of ${MAX_QTY_PER_ITEM} reached for this item.` };
         }
         if (currentQty >= sizeInfo.quantity) {
             throw { status: 400, message: "Not enough stock available." };
         }
-        
+
         cart.items[existingItemIndex].quantity += 1;
     } else {
         cart.items.push({ productId, variantId, size: Number(size), quantity: 1 });
     }
 
     await cart.save();
+
+    await Wishlist.updateOne(
+        { userId },
+        { $pull: { items: { productId } } }
+    );
 
     return true;
 };

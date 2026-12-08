@@ -20,14 +20,40 @@ const setupMiddleware = (app) => {
     next();
   });
 
-  // Session
-  app.use(session({
+  // Separate isolated sessions for User (/) and Admin (/admin)
+  const isAdminRequest = (req) =>
+    req.path === "/admin" || req.path.startsWith("/admin/");
+
+  const userSession = session({
     name: "user_session",
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 1000 * 60 * 60 * 24 * 2 },
-  }));
+    cookie: {
+      path: "/",
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24 * 2,
+    },
+  });
+
+  const adminSession = session({
+    name: "admin_session",
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      path: "/admin",
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24 * 2,
+    },
+  });
+
+  app.use((req, res, next) => {
+    if (isAdminRequest(req)) {
+      return adminSession(req, res, next);
+    }
+    return userSession(req, res, next);
+  });
 
   app.use(flash());
 
@@ -39,25 +65,33 @@ const setupMiddleware = (app) => {
     next();
   });
 
-  // Passport
-  app.use(passport.initialize());
-  app.use(passport.session());
+  // Passport (user routes only so OAuth session regeneration cannot touch admin_session)
+  const passportInit = passport.initialize();
+  const passportSess = passport.session();
+
+  app.use((req, res, next) => {
+    if (isAdminRequest(req)) return next();
+    passportInit(req, res, (err) => {
+      if (err) return next(err);
+      passportSess(req, res, next);
+    });
+  });
 
   // Passport blocked message
-app.use((req, res, next) => {
-  if (req.session.messages && req.session.messages.length > 0) {
-    const message = req.session.messages[0];
-    if (message === "blocked") {
-      req.session.blockedMessage = "Your account has been blocked. Contact support.";
+  app.use((req, res, next) => {
+    if (req.session && req.session.messages && req.session.messages.length > 0) {
+      const message = req.session.messages[0];
+      if (message === "blocked") {
+        req.session.blockedMessage = "Your account has been blocked. Contact support.";
+      }
+      req.session.messages = [];
     }
-    req.session.messages = [];
-  }
-  next();
-});
+    next();
+  });
 
   // Global locals
   app.use((req, res, next) => {
-    res.locals.user = req.session.user || null;
+    res.locals.user = (req.session && req.session.user) || null;
     next();
   });
 };

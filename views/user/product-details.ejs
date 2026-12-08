@@ -90,11 +90,22 @@
                     <div id="cartAlert" style="display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;"></div>
 
                     <!-- Disable if out of stock -->
-                    <% if (totalStock > 0) { %>
-                        <button type="button" onclick="submitCart()" class="add-to-cart-btn btn-active" id="cartBtn">Add to Cart</button>
-                    <% } else { %>
-                        <button type="button" class="add-to-cart-btn btn-disabled" disabled>Out of Stock</button>
-                    <% } %>
+                    <div class="product-action-row">
+                        <% if (totalStock > 0) { %>
+                            <button type="button" onclick="submitCart()" class="add-to-cart-btn btn-active" id="cartBtn">Add to Cart</button>
+                        <% } else { %>
+                            <button type="button" class="add-to-cart-btn btn-disabled" disabled>Out of Stock</button>
+                        <% } %>
+
+                        <button
+                            type="button"
+                            id="wishlistBtn"
+                            class="wishlist-detail-btn <%= isWishlisted ? 'active' : '' %>"
+                            onclick="toggleProductWishlist('<%= product._id %>', this)"
+                        >
+                            <%= isWishlisted ? '♥ Wishlisted' : '♡ Add to Wishlist' %>
+                        </button>
+                    </div>
                 </form>
 
             </div>
@@ -224,6 +235,12 @@
                     cartBtn.textContent = '✓ Added to Cart!';
                     showCartAlert(`✅ ${data.message || 'Product added to cart!'} <a href="/cart" style="color: #ff6b35; text-decoration: underline; margin-left: 8px; font-weight: 700;">View Cart →</a>`, true);
 
+                    const wishlistBtn = document.getElementById('wishlistBtn');
+                    if (wishlistBtn) {
+                        wishlistBtn.classList.remove('active');
+                        wishlistBtn.textContent = '♡ Add to Wishlist';
+                    }
+
                     setTimeout(() => {
                         cartBtn.style.backgroundColor = '';
                         cartBtn.textContent = originalText;
@@ -242,6 +259,42 @@
                 cartBtn.textContent = originalText;
                 cartBtn.disabled = false;
                 isAddingToCart = false;
+            }
+        }
+
+        async function toggleProductWishlist(productId, btn) {
+            try {
+                const res = await fetch('/wishlist/toggle', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ productId })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401 || data.redirect) {
+                    window.location.href = data.redirect || '/login';
+                    return;
+                }
+
+                if (data.success) {
+                    btn.classList.toggle('active', data.added);
+                    btn.textContent = data.added ? '♥ Wishlisted' : '♡ Add to Wishlist';
+                    showCartAlert(
+                        data.added
+                            ? '♥ Added to your wishlist! <a href="/wishlist" style="color: #ff6b35; text-decoration: underline; margin-left: 8px;">View Wishlist →</a>'
+                            : 'Removed from your wishlist.',
+                        true
+                    );
+                } else {
+                    showCartAlert(`⚠️ ${data.message || 'Could not update wishlist.'}`, false);
+                }
+            } catch (err) {
+                console.error('Wishlist error:', err);
+                showCartAlert('⚠️ Something went wrong. Please try again.', false);
             }
         }
     </script>
