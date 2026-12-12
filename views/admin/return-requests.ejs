@@ -69,15 +69,30 @@
     .btn-approve:hover { background: #256428; }
     .btn-reject {
       padding: 8px 14px;
-      background: transparent;
-      color: #ff4444;
+      background: rgba(255, 68, 68, 0.14);
+      color: #ff5555;
       border: 1px solid #ff4444;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.2s;
     }
     .btn-reject:hover { background: #ff4444; color: #ffffff; }
+    .btn-order-detail {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      background: rgba(255, 107, 53, 0.15);
+      color: #ff6b35;
+      border: 1px solid #ff6b35;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-order-detail:hover { background: #ff6b35; color: #ffffff; }
     .empty-returns {
       background: #14141c;
       border: 1px solid #252532;
@@ -85,6 +100,12 @@
       padding: 48px 24px;
       text-align: center;
       color: #888;
+    }
+    .empty-returns .btn-primary {
+      width: auto;
+      display: inline-block;
+      padding: 10px 20px;
+      text-decoration: none;
     }
   </style>
 </head>
@@ -155,7 +176,7 @@
                     <button type="submit" class="btn-reject">Reject All</button>
                   </form>
                 <% } %>
-                <a href="/admin/orders/<%= order.orderId %>" class="btn-cancel" style="padding: 8px 12px; font-size: 12px;">Order Detail</a>
+                <a href="/admin/orders/<%= order.orderId %>" class="btn-order-detail">Order Detail</a>
               </div>
             </div>
 

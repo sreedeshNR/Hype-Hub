@@ -1,34 +1,45 @@
 <link rel="stylesheet" href="/css/navbar.css">
-<nav class="navbar">
-  <div class="nav-brand">
-    <a href="/">HypeHub</a>
-  </div>
+<header class="site-header">
+  <nav class="navbar" aria-label="Primary">
+    <div class="nav-brand">
+      <a href="<%= (typeof user !== 'undefined' && user) ? '/home' : '/' %>">HypeHub</a>
+    </div>
 
-  <div class="nav-links">
-    <a href="/shop">Market</a>
-    <a href="#">Editorial</a>
-    <a href="#">About Us</a>
-    <a href="#">Contact Us</a>
-  </div>
+    <%
+      const pathNow = typeof currentPath !== 'undefined' ? currentPath : '/';
+      const homeHref = (typeof user !== 'undefined' && user) ? '/home' : '/';
+      const isHome = pathNow === '/' || pathNow === '/home';
+      const isShop = pathNow === '/shop' || pathNow.startsWith('/product');
+      const isAbout = pathNow === '/about';
+      const isContact = pathNow === '/contact';
+    %>
 
-  <div class="nav-actions">
-    <% if (typeof user !== 'undefined' && user) { %>
-      <a href="/profile" class="nav-icon" title="Profile">
-        <img src="/images/icons/profile.png" alt="">
-      </a>
-      <a href="/wishlist" class="nav-icon" title="Wishlist">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-        </svg>
-      </a>
-      <a href="/cart" class="nav-icon" title="Cart">
-        <img src="/images/icons/cart.png" alt="cart">
-      </a>
-      <a href="/logout" class="btn-nav-login">Logout</a>
-    <% } else { %>
-      <a href="/login" class="btn-nav-login">Login</a>
-      <a href="/register" class="btn-nav-register">Register</a>
-    <% } %>
-  </div>
-</nav>
+    <div class="nav-links">
+      <a href="<%= homeHref %>" <%- isHome ? 'aria-current="page" class="active"' : '' %>>Home</a>
+      <a href="/shop" <%- isShop ? 'aria-current="page" class="active"' : '' %>>Shop</a>
+      <a href="/about" <%- isAbout ? 'aria-current="page" class="active"' : '' %>>About Us</a>
+      <a href="/contact" <%- isContact ? 'aria-current="page" class="active"' : '' %>>Contact Us</a>
+    </div>
+
+    <div class="nav-actions">
+      <% if (typeof user !== 'undefined' && user) { %>
+        <a href="/profile" class="nav-icon" title="My Profile" aria-label="My Profile">
+          <img src="/images/icons/profile.png" alt="">
+        </a>
+        <a href="/wishlist" class="nav-icon" title="My Wishlist" aria-label="My Wishlist">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+        </a>
+        <a href="/cart" class="nav-icon" title="Shopping Cart" aria-label="Shopping Cart">
+          <img src="/images/icons/cart.png" alt="">
+        </a>
+        <a href="/logout" class="btn-nav-login">Log Out</a>
+      <% } else { %>
+        <a href="/login" class="btn-nav-login">Log In</a>
+        <a href="/register" class="btn-nav-register">Sign Up</a>
+      <% } %>
+    </div>
+  </nav>
+</header>

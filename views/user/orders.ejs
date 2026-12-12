@@ -70,6 +70,41 @@
     .order-card:hover {
       border-color: #ff6b35;
     }
+    .order-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      min-width: 260px;
+    }
+    .order-thumbs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .order-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #111;
+      border: 1px solid #2b2b34;
+      display: block;
+    }
+    .order-thumb-more {
+      width: 34px;
+      height: 64px;
+      border-radius: 8px;
+      background: #1f1f26;
+      border: 1px solid #2b2b34;
+      color: #ff6b35;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     .order-id {
       font-size: 16px;
       font-weight: 900;
@@ -193,25 +228,47 @@
             <%
               let pillClass = '';
               if (order.orderStatus === 'Delivered') pillClass = 'delivered';
-              else if (order.orderStatus === 'Cancelled') pillClass = 'cancelled';
+              else if (order.orderStatus === 'Cancelled' || order.orderStatus === 'Failed' || order.paymentStatus === 'Failed') pillClass = 'cancelled';
               else if (order.orderStatus === 'Return Requested' || order.orderStatus === 'Returned') pillClass = 'return';
+
+              const canRetryOnline = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) &&
+                ['Pending', 'Failed'].includes(order.paymentStatus) &&
+                order.orderStatus !== 'Cancelled';
             %>
             <div class="order-card">
-              <div>
-                <div class="order-id"><%= order.orderId %></div>
-                <div class="order-sub">
-                  Ordered on <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
-                  &middot; <%= order.items.length %> <%= order.items.length === 1 ? 'item' : 'items' %>
-                  &middot; <%= order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod %>
+              <div class="order-left">
+                <div class="order-thumbs">
+                  <% const previewItems = order.items.slice(0, 2); %>
+                  <% previewItems.forEach(item => { %>
+                    <img
+                      src="<%= item.image || '/images/placeholder.jpg' %>"
+                      alt="<%= item.productName %>"
+                      class="order-thumb"
+                    />
+                  <% }) %>
+                  <% if (order.items.length > 2) { %>
+                    <div class="order-thumb-more" title="<%= order.items.length - 2 %> more item(s)">+<%= order.items.length - 2 %></div>
+                  <% } %>
                 </div>
-                <div class="order-items-preview">
-                  <%= order.items.map(i => `${i.productName} (UK ${i.size} × ${i.quantity})`).join(', ') %>
+                <div>
+                  <div class="order-id"><%= order.orderId %></div>
+                  <div class="order-sub">
+                    Ordered on <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                    &middot; <%= order.items.length %> <%= order.items.length === 1 ? 'item' : 'items' %>
+                    &middot; <%= order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod %>
+                  </div>
+                  <div class="order-items-preview">
+                    <%= order.items.map(i => `${i.productName} (UK ${i.size} × ${i.quantity})`).join(', ') %>
+                  </div>
                 </div>
               </div>
 
               <div class="order-right">
-                <span class="status-pill <%= pillClass %>"><%= order.orderStatus %></span>
+                <span class="status-pill <%= pillClass %>"><%= order.paymentStatus === 'Failed' ? 'Payment Failed' : order.orderStatus %></span>
                 <span class="order-amount">₹<%= order.finalAmount %></span>
+                <% if (canRetryOnline) { %>
+                  <a href="/payment-failure/<%= order.orderId %>" class="btn-invoice-sm" style="border-color: #ff6b35; color: #ff6b35;">Retry Payment</a>
+                <% } %>
                 <a href="/orders/<%= order.orderId %>/invoice" class="btn-invoice-sm">Invoice PDF</a>
                 <a href="/orders/<%= order.orderId %>" class="btn-primary">View Details</a>
               </div>

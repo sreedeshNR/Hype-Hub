@@ -53,6 +53,16 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    taxRate: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    taxAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     status: {
       type: String,
       enum: [
@@ -117,9 +127,29 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["COD", "ONLINE", "WALLET"],
+      enum: ["COD", "ONLINE", "RAZORPAY", "PAYPAL", "WALLET"],
       default: "COD",
       required: true,
+    },
+    paymentGateway: {
+      type: String,
+      default: "",
+    },
+    gatewayOrderId: {
+      type: String,
+      default: "",
+    },
+    gatewayPaymentId: {
+      type: String,
+      default: "",
+    },
+    paymentFailureReason: {
+      type: String,
+      default: "",
+    },
+    paidAt: {
+      type: Date,
+      default: null,
     },
     paymentStatus: {
       type: String,
@@ -136,6 +166,7 @@ const orderSchema = new mongoose.Schema(
         "Out for Delivery",
         "Delivered",
         "Cancelled",
+        "Failed",
         "Return Requested",
         "Returned",
       ],
@@ -147,6 +178,15 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
     discount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    couponCode: {
+      type: String,
+      default: "",
+    },
+    couponDiscount: {
       type: Number,
       default: 0,
       min: 0,

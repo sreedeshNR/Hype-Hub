@@ -32,6 +32,7 @@ const setupMiddleware = (app) => {
     cookie: {
       path: "/",
       httpOnly: true,
+      sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24 * 2,
     },
   });
@@ -44,6 +45,7 @@ const setupMiddleware = (app) => {
     cookie: {
       path: "/admin",
       httpOnly: true,
+      sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24 * 2,
     },
   });
@@ -92,6 +94,7 @@ const setupMiddleware = (app) => {
   // Global locals
   app.use((req, res, next) => {
     res.locals.user = (req.session && req.session.user) || null;
+    res.locals.currentPath = req.path || "/";
     next();
   });
 };

@@ -26,6 +26,7 @@ const addProduct = async(productData, variantData) =>{
         categoryId : productData.categoryId,
         brandId : productData.brandId,
         gender: productData.gender.toUpperCase(),
+        taxRate: Number(productData.taxRate),
         isListed: true,
         
     });
@@ -133,6 +134,7 @@ const updateProduct = async(productId, variantId, productData, variantData) =>{
         categoryId: productData.categoryId,
         brandId: productData.brandId,
         gender: productData.gender.toUpperCase(),
+        taxRate: Number(productData.taxRate),
     });
 
     if (variantId) {

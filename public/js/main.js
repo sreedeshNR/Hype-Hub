@@ -1052,6 +1052,11 @@ function submitForm() {
       "salePrice"
     );
 
+  const taxRate =
+    document.getElementById(
+      "taxRate"
+    );
+
 
   const name =
     productName
@@ -1086,6 +1091,11 @@ function submitForm() {
   const salePriceValue =
     salePrice
       ? salePrice.value
+      : "";
+
+  const taxRateValue =
+    taxRate
+      ? taxRate.value.trim()
       : "";
 
 
@@ -1123,6 +1133,18 @@ function submitForm() {
     );
 
     valid = false;
+  }
+
+
+  if (taxRate) {
+    const taxNum = Number(taxRateValue);
+    if (taxRateValue === "" || isNaN(taxNum) || taxNum < 0 || taxNum > 100) {
+      showError(
+        "taxRate",
+        "Tax percentage must be between 0 and 100."
+      );
+      valid = false;
+    }
   }
 
 

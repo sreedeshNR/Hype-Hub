@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coupons - HypeHub Admin</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .coupon-form-card {
+      background: #1a1a1a;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    .coupon-form-card h3 {
+      margin: 0 0 16px 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .coupon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .coupon-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #999;
+      margin-bottom: 6px;
+      letter-spacing: 0.6px;
+    }
+    .coupon-field input,
+    .coupon-field select {
+      width: 100%;
+      padding: 10px 12px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .coupon-field input:focus,
+    .coupon-field select:focus {
+      outline: none;
+      border-color: #ff6b35;
+    }
+    .field-err {
+      color: #ff4444;
+      font-size: 11px;
+      margin-top: 4px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="admin-main">
+      <div class="breadcrumb">
+        <span>Coupons</span>
+      </div>
+
+      <h2 class="page-title">Coupon Management</h2>
+      <p class="page-subtitle">Create and manage promo codes users can apply at checkout.</p>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="success-msg" id="successMsg"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg"><%= error %></div>
+      <% } %>
+
+      <!-- Create Coupon Form -->
+      <div class="coupon-form-card">
+        <h3>Create New Coupon</h3>
+        <form action="/admin/coupons/add" method="POST">
+          <div class="coupon-grid">
+            <div class="coupon-field">
+              <label for="code">COUPON CODE *</label>
+              <input type="text" id="code" name="code" placeholder="e.g. HYPE10" value="<%= formData.code || '' %>" style="text-transform: uppercase;" required/>
+              <% if (errors.code) { %><span class="field-err"><%= errors.code %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="discountType">DISCOUNT TYPE *</label>
+              <select id="discountType" name="discountType">
+                <option value="PERCENTAGE" <%= formData.discountType === 'PERCENTAGE' ? 'selected' : '' %>>Percentage (%)</option>
+                <option value="FLAT" <%= formData.discountType === 'FLAT' ? 'selected' : '' %>>Flat Amount (₹)</option>
+              </select>
+            </div>
+
+            <div class="coupon-field">
+              <label for="discountValue">DISCOUNT VALUE *</label>
+              <input type="number" id="discountValue" name="discountValue" min="1" placeholder="e.g. 10 or 250" value="<%= formData.discountValue || '' %>" required/>
+              <% if (errors.discountValue) { %><span class="field-err"><%= errors.discountValue %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="maxDiscount">MAX DISCOUNT (₹, 0 = none)</label>
+              <input type="number" id="maxDiscount" name="maxDiscount" min="0" value="<%= formData.maxDiscount || 0 %>"/>
+              <% if (errors.maxDiscount) { %><span class="field-err"><%= errors.maxDiscount %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="minPurchase">MIN PURCHASE (₹)</label>
+              <input type="number" id="minPurchase" name="minPurchase" min="0" value="<%= formData.minPurchase || 0 %>"/>
+              <% if (errors.minPurchase) { %><span class="field-err"><%= errors.minPurchase %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="usageLimit">USAGE LIMIT (0 = unlimited)</label>
+              <input type="number" id="usageLimit" name="usageLimit" min="0" value="<%= formData.usageLimit || 0 %>"/>
+              <% if (errors.usageLimit) { %><span class="field-err"><%= errors.usageLimit %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="expiryDate">EXPIRY DATE *</label>
+              <input type="date" id="expiryDate" name="expiryDate" value="<%= formData.expiryDate || '' %>" required/>
+              <% if (errors.expiryDate) { %><span class="field-err"><%= errors.expiryDate %></span><% } %>
+            </div>
+
+            <div class="coupon-field">
+              <label for="description">DESCRIPTION</label>
+              <input type="text" id="description" name="description" placeholder="e.g. 10% off above ₹1500" value="<%= formData.description || '' %>"/>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn-primary">+ Create Coupon</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Coupons Table -->
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>CODE</th>
+              <th>DISCOUNT</th>
+              <th>MIN ORDER</th>
+              <th>USAGE</th>
+              <th>EXPIRY</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (coupons.length === 0) { %>
+              <tr>
+                <td colspan="7" class="empty-row">No coupons created yet. Add one above!</td>
+              </tr>
+            <% } else { %>
+              <% coupons.forEach(c => { %>
+                <% const isExpired = new Date(c.expiryDate) < new Date(); %>
+                <tr>
+                  <td>
+                    <strong style="color: #ff6b35; letter-spacing: 0.8px;"><%= c.code %></strong>
+                    <% if (c.description) { %>
+                      <br><span style="font-size: 11px; color: #888;"><%= c.description %></span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (c.discountType === 'PERCENTAGE') { %>
+                      <%= c.discountValue %>% OFF
+                      <% if (c.maxDiscount > 0) { %>
+                        <br><span style="font-size: 11px; color: #888;">Max ₹<%= c.maxDiscount %></span>
+                      <% } %>
+                    <% } else { %>
+                      ₹<%= c.discountValue %> OFF
+                    <% } %>
+                  </td>
+                  <td><%= c.minPurchase > 0 ? `₹${c.minPurchase}` : 'None' %></td>
+                  <td><%= c.usedCount %> / <%= c.usageLimit > 0 ? c.usageLimit : '∞' %></td>
+                  <td><%= new Date(c.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></td>
+                  <td>
+                    <% if (isExpired) { %>
+                      <span class="status-badge blocked">Expired</span>
+                    <% } else if (c.isActive) { %>
+                      <span class="status-badge active">Active</span>
+                    <% } else { %>
+                      <span class="status-badge blocked">Inactive</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="action-btns">
+                      <form action="/admin/coupons/toggle/<%= c._id %>" method="POST" style="display:inline;">
+                        <button type="submit" class="<%= c.isActive ? 'btn-block' : 'btn-unblock' %>">
+                          <%= c.isActive ? 'Disable' : 'Enable' %>
+                        </button>
+                      </form>
+                      <form action="/admin/coupons/delete/<%= c._id %>" method="POST" style="display:inline;">
+                        <button type="submit" class="action-btn delete-btn" title="Delete Coupon">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/loader.js"></script>
+</body>
+</html>

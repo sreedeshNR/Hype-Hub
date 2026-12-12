@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f0f0f;
+      color: #ffffff;
+      margin: 0;
+    }
+    .status-wrapper {
+      max-width: 700px;
+      margin: 56px auto;
+      padding: 0 24px;
+    }
+    .status-card {
+      background: #1a1a1a;
+      border: 1px solid #262626;
+      border-radius: 16px;
+      padding: 44px 36px;
+      text-align: center;
+    }
+    .illustration-wrap {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto 22px auto;
+    }
+    .status-tag {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(68, 204, 68, 0.14);
+      color: #44cc44;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    .status-card h1 {
+      font-size: 28px;
+      font-weight: 900;
+      margin: 0 0 12px 0;
+    }
+    .status-subtitle {
+      color: #aaaaaa;
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 500px;
+      margin: 0 auto 28px auto;
+    }
+    .meta-box {
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      text-align: left;
+      margin-bottom: 30px;
+    }
+    .meta-label {
+      font-size: 11px;
+      color: #777;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+    .meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+    .meta-value.accent { color: #ff6b35; }
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn-primary-action {
+      padding: 14px 26px;
+      background: #ff6b35;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+    .btn-primary-action:hover { background: #e55a25; }
+    .btn-secondary-action {
+      padding: 14px 26px;
+      background: transparent;
+      color: #ffffff;
+      border: 1px solid #333;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+    .btn-secondary-action:hover {
+      border-color: #ff6b35;
+      color: #ff6b35;
+    }
+    @media (max-width: 600px) {
+      .meta-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <main class="status-wrapper">
+    <div class="status-card">
+      <!-- Payment Success Illustration -->
+      <div class="illustration-wrap">
+        <svg viewBox="0 0 160 160" width="150" height="150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="74" fill="#141414" stroke="#2A2A2A" stroke-width="2"/>
+          <circle cx="80" cy="80" r="56" fill="#44CC44" fill-opacity="0.1"/>
+          <rect x="36" y="54" width="88" height="58" rx="10" fill="#1F1F24" stroke="#FF6B35" stroke-width="2.5"/>
+          <rect x="36" y="68" width="88" height="12" fill="#2B2B33"/>
+          <rect x="46" y="90" width="32" height="8" rx="4" fill="#444"/>
+          <circle cx="116" cy="46" r="18" fill="#44CC44"/>
+          <path d="M108 46L113.5 51.5L124 41" stroke="#0F0F0F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <span class="status-tag">PAYMENT RECEIVED</span>
+      <h1>Payment Successful! Thank You!</h1>
+      <p class="status-subtitle">
+        Your payment of <strong>₹<%= order.finalAmount %></strong> has been verified and confirmed. Your order is now being prepared for dispatch.
+      </p>
+
+      <div class="meta-box">
+        <div>
+          <div class="meta-label">Order ID</div>
+          <div class="meta-value"><%= order.orderId %></div>
+        </div>
+        <div>
+          <div class="meta-label">Payment Gateway</div>
+          <div class="meta-value"><%= order.paymentMethod %> (<%= order.paymentStatus %>)</div>
+        </div>
+        <div>
+          <div class="meta-label">Transaction Reference</div>
+          <div class="meta-value"><%= order.gatewayPaymentId || order.gatewayOrderId || 'Confirmed' %></div>
+        </div>
+        <div>
+          <div class="meta-label">Amount Paid</div>
+          <div class="meta-value accent">₹<%= order.finalAmount %></div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <a href="/orders/<%= order.orderId %>" class="btn-primary-action">VIEW ORDER DETAILS</a>
+        <a href="/shop" class="btn-secondary-action">CONTINUE SHOPPING</a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

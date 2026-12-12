@@ -10,10 +10,12 @@ const CANCELLABLE_STATUSES = ["Placed", "Confirmed"];
 
 const recalculateOrderTotals = (order) => {
   const activeItems = order.items.filter((item) => item.status !== "Cancelled");
-  const summary = calculateSummary(activeItems);
+  const couponDiscount = activeItems.length > 0 ? order.couponDiscount || 0 : 0;
+  const summary = calculateSummary(activeItems, couponDiscount);
 
   order.regularTotal = summary.regularTotal;
   order.discount = summary.discount;
+  order.couponDiscount = summary.couponDiscount;
   order.subtotal = summary.subtotal;
   order.tax = summary.tax;
   order.shippingCharge = summary.shippingCharge;
@@ -32,7 +34,39 @@ const getUserOrders = async (userId, search = "") => {
     ];
   }
 
-  return await Order.find(query).sort({ createdAt: -1 }).lean();
+  const orders = await Order.find(query).sort({ createdAt: -1 }).lean();
+
+  const missingVariantIds = [];
+  for (const order of orders) {
+    for (const item of order.items || []) {
+      if ((!item.image || item.image === "/images/placeholder.jpg") && item.variantId) {
+        missingVariantIds.push(item.variantId);
+      }
+    }
+  }
+
+  if (missingVariantIds.length > 0) {
+    const variants = await Variant.find({ _id: { $in: missingVariantIds } })
+      .select("_id images")
+      .lean();
+    const variantImageMap = new Map(
+      variants.map((v) => [
+        String(v._id),
+        v.images && v.images.length > 0 ? v.images[0] : "/images/placeholder.jpg",
+      ])
+    );
+
+    for (const order of orders) {
+      for (const item of order.items || []) {
+        if ((!item.image || item.image === "/images/placeholder.jpg") && item.variantId) {
+          const fallback = variantImageMap.get(String(item.variantId));
+          if (fallback) item.image = fallback;
+        }
+      }
+    }
+  }
+
+  return orders;
 };
 
 const getOrderById = async (orderId, userId) => {
@@ -84,6 +118,9 @@ const cancelOrder = async (userId, orderId, reason = "") => {
   order.orderStatus = "Cancelled";
   order.cancellationReason = cleanReason;
   order.cancelledAt = now;
+  if (order.paymentStatus === "Paid") {
+    order.paymentStatus = "Refunded";
+  }
   recalculateOrderTotals(order);
 
   await order.save();
@@ -137,6 +174,9 @@ const cancelOrderItem = async (userId, orderId, itemId, reason = "") => {
     order.orderStatus = "Cancelled";
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
+    if (order.paymentStatus === "Paid") {
+      order.paymentStatus = "Refunded";
+    }
   }
 
   recalculateOrderTotals(order);
@@ -339,10 +379,11 @@ const streamInvoicePdf = (order, res) => {
     .fontSize(9)
     .font("Helvetica-Bold")
     .text("ITEM", 60, y + 8)
-    .text("SIZE", 265, y + 8, { width: 45, align: "center" })
-    .text("QTY", 315, y + 8, { width: 35, align: "center" })
-    .text("PRICE", 360, y + 8, { width: 75, align: "right" })
-    .text("TOTAL", 445, y + 8, { width: 90, align: "right" });
+    .text("SIZE", 230, y + 8, { width: 40, align: "center" })
+    .text("QTY", 272, y + 8, { width: 30, align: "center" })
+    .text("PRICE", 306, y + 8, { width: 65, align: "right" })
+    .text("TAX", 375, y + 8, { width: 75, align: "right" })
+    .text("TOTAL", 455, y + 8, { width: 80, align: "right" });
 
   y += 32;
 
@@ -354,26 +395,34 @@ const streamInvoicePdf = (order, res) => {
     }
 
     const statusTag = item.status !== "Placed" ? ` [${item.status}]` : "";
+    const itemTaxRate = typeof item.taxRate === "number" ? item.taxRate : 0;
+    const itemTaxAmount =
+      typeof item.taxAmount === "number"
+        ? item.taxAmount
+        : Math.round(((item.itemTotal || 0) * itemTaxRate) / 100);
+    const taxLabel = item.status === "Cancelled" ? "Rs. 0" : `Rs. ${itemTaxAmount} (${itemTaxRate}%)`;
+
     doc
       .fillColor(item.status === "Cancelled" ? "#888888" : "#111111")
       .fontSize(10)
       .font("Helvetica-Bold")
-      .text(`${item.productName}${statusTag}`, 60, y, { width: 200 });
+      .text(`${item.productName}${statusTag}`, 60, y, { width: 165 });
 
-    const nameHeight = doc.heightOfString(`${item.productName}${statusTag}`, { width: 200 });
+    const nameHeight = doc.heightOfString(`${item.productName}${statusTag}`, { width: 165 });
 
     doc
       .font("Helvetica")
       .fontSize(9)
       .fillColor("#444444")
-      .text(`UK ${item.size}`, 265, y, { width: 45, align: "center" })
-      .text(`${item.quantity}`, 315, y, { width: 35, align: "center" })
-      .text(`Rs. ${item.price}`, 360, y, { width: 75, align: "right" })
+      .text(`UK ${item.size}`, 230, y, { width: 40, align: "center" })
+      .text(`${item.quantity}`, 272, y, { width: 30, align: "center" })
+      .text(`Rs. ${item.price}`, 306, y, { width: 65, align: "right" })
+      .text(taxLabel, 375, y, { width: 75, align: "right" })
       .text(
         item.status === "Cancelled" ? "Rs. 0" : `Rs. ${item.itemTotal}`,
-        445,
+        455,
         y,
-        { width: 90, align: "right" }
+        { width: 80, align: "right" }
       );
 
     y += Math.max(nameHeight, 16) + 10;
@@ -405,7 +454,15 @@ const streamInvoicePdf = (order, res) => {
     order.discount > 0 ? "#2e7d32" : "#333333"
   );
   drawSummaryRow("Subtotal", `Rs. ${order.subtotal}`);
-  drawSummaryRow("Tax (GST 5%)", `Rs. ${order.tax}`);
+  if (order.couponDiscount > 0) {
+    drawSummaryRow(
+      `Coupon (${order.couponCode || "APPLIED"})`,
+      `-Rs. ${order.couponDiscount}`,
+      false,
+      "#2e7d32"
+    );
+  }
+  drawSummaryRow("Total Tax", `Rs. ${order.tax}`);
   drawSummaryRow(
     "Shipping",
     order.shippingCharge === 0 ? "Free" : `Rs. ${order.shippingCharge}`

@@ -14,11 +14,14 @@ router.get("/auth/google/callback",
     failureRedirect: "/login",
     failureMessage: true,
   }),
-  async (req, res) => {
+  async (req, res, next) => {
     try {
       if (!req.user) {
         req.session.blockedMessage = "Your account has been blocked. Contact support.";
-        return res.redirect("/login");
+        return req.session.save((err) => {
+          if (err) return next(err);
+          res.redirect("/login");
+        });
       }
 
       req.session.user = {
@@ -30,7 +33,10 @@ router.get("/auth/google/callback",
         role: req.user.role,
       };
 
-      res.redirect("/home");
+      req.session.save((err) => {
+        if (err) return next(err);
+        res.redirect("/home");
+      });
 
     } catch (error) {
       next(error);

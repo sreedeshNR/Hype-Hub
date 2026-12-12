@@ -17,7 +17,7 @@
 
     <div class="profile-main">
       <h2 class="page-title">Edit Profile</h2>
-      <p class="page-subtitle">Customize your identity.</p>
+      <p class="page-subtitle">Update your name, username, phone number, or profile picture.</p>
 
       <% if (typeof errors !== 'undefined' && errors.general) { %>
         <div class="error-msg"><%= errors.general %></div>
@@ -44,14 +44,15 @@
                 type="file"
                 name="profileImage"
                 id="profileImage"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
                 style="display:none;"
-                onchange="previewAvatar(this)"
+                onchange="uploadAvatarImmediately(this)"
               />
             </div>
-            <p class="avatar-username">@<%= user.username %></p>
-            <span class="avatar-badge">SNEAKER PRO</span>
+            <p class="avatar-username">@<%= user.username || 'user' %></p>
+            <span class="avatar-badge">HYPEHUB MEMBER</span>
             <p class="avatar-since">Member since <%= user.createdAt.getFullYear() %></p>
+            <p id="avatarUploadStatus" style="font-size: 11px; margin-top: 8px; min-height: 16px;"></p>
           </div>
 
           <!-- Form Section -->
@@ -60,15 +61,15 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label>FULL NAME</label>
-                <input type="text" name="fullName" value="<%= user.fullName %>"/>
+                <label for="fullName">FULL NAME</label>
+                <input type="text" id="fullName" name="fullName" autocomplete="name" value="<%= user.fullName %>"/>
                 <% if (typeof errors !== 'undefined' && errors.fullName) { %>
                   <span class="field-error"><%= errors.fullName %></span>
                 <% } %>
               </div>
               <div class="form-group">
-                <label>USERNAME</label>
-                <input type="text" name="username" value="<%= user.username %>"/>
+                <label for="username">USERNAME</label>
+                <input type="text" id="username" name="username" autocomplete="username" value="<%= user.username || '' %>"/>
                 <% if (typeof errors !== 'undefined' && errors.username) { %>
                   <span class="field-error"><%= errors.username %></span>
                 <% } %>
@@ -76,18 +77,9 @@
             </div>
 
             <div class="form-row">
-           <div class="form-group">
-             <label>EMAIL ADDRESS</label>
-                <input type="email" value="<%= user.email %>" disabled/>
-                <% if (!user.googleId) { %>
-                    <a href="/profile/change-email" style="font-size: 11px; color: #ff6b35; margin-top: 4px; display: inline-block;">
-                     Change Email →
-                       </a>
-                       <% } %>
-                    </div>
               <div class="form-group">
-                <label>PHONE NUMBER</label>
-                <input type="text" name="phone" value="<%= user.phone || '' %>"
+                <label for="phone">PHONE NUMBER</label>
+                <input type="text" id="phone" name="phone" autocomplete="tel" value="<%= user.phone || '' %>"
                   placeholder="10-digit phone number"/>
                 <% if (typeof errors !== 'undefined' && errors.phone) { %>
                   <span class="field-error"><%= errors.phone %></span>
@@ -111,14 +103,87 @@
   <script src="/js/loader.js"></script>
   <script src="/js/main.js"></script>
   <script>
-    // Avatar preview
-    function previewAvatar(input) {
-      if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          document.getElementById("avatarPreview").src = e.target.result;
-        };
-        reader.readAsDataURL(input.files[0]);
+    // Instant avatar validation + upload so reloading keeps the new picture
+    async function uploadAvatarImmediately(input) {
+      const statusEl = document.getElementById("avatarUploadStatus");
+      const previewEl = document.getElementById("avatarPreview");
+      const file = input.files && input.files[0];
+
+      if (!file) return;
+
+      const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+      const maxSize = 2 * 1024 * 1024;
+
+      if (!allowedTypes.includes(file.type)) {
+        if (statusEl) {
+          statusEl.style.color = "#ff4444";
+          statusEl.textContent = "Only JPG, PNG, and WEBP images are allowed.";
+        }
+        input.value = "";
+        return;
+      }
+
+      if (file.size > maxSize) {
+        if (statusEl) {
+          statusEl.style.color = "#ff4444";
+          statusEl.textContent = "Image size cannot exceed 2MB.";
+        }
+        input.value = "";
+        return;
+      }
+
+      const previousSrc = previewEl ? previewEl.src : "";
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (previewEl) previewEl.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+
+      if (statusEl) {
+        statusEl.style.color = "#aaaaaa";
+        statusEl.textContent = "Uploading...";
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append("profileImage", file);
+
+        const res = await fetch("/profile/avatar", {
+          method: "POST",
+          headers: { "Accept": "application/json" },
+          body: formData,
+        });
+
+        const data = await res.json();
+
+        if (res.status === 401 || data.redirect) {
+          window.location.href = data.redirect || "/login";
+          return;
+        }
+
+        if (data.success && data.profileImage) {
+          if (previewEl) previewEl.src = data.profileImage;
+          if (statusEl) {
+            statusEl.style.color = "#44cc44";
+            statusEl.textContent = "✓ Profile picture saved!";
+          }
+          input.value = "";
+        } else {
+          if (previewEl && previousSrc) previewEl.src = previousSrc;
+          if (statusEl) {
+            statusEl.style.color = "#ff4444";
+            statusEl.textContent = data.message || "Upload failed.";
+          }
+          input.value = "";
+        }
+      } catch (err) {
+        console.error("Avatar upload error:", err);
+        if (previewEl && previousSrc) previewEl.src = previousSrc;
+        if (statusEl) {
+          statusEl.style.color = "#ff4444";
+          statusEl.textContent = "Upload failed. Please try again.";
+        }
+        input.value = "";
       }
     }
 

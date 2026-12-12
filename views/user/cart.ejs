@@ -72,7 +72,7 @@
                             ₹<%= (item.price || 0) * item.quantity %>
                         </div>
 
-                        <a href="/cart/remove/<%= item._id %>" class="btn-remove" onclick="handleRemoveItem(event, '<%= item._id %>')" title="Remove from Cart">✕</a>
+                        <button type="button" class="btn-remove" onclick="handleRemoveItem(event, '<%= item._id %>')" aria-label="Delete <%= item.productId ? item.productId.productName : 'item' %> from cart">Delete</button>
                     </div>
                 <% }) %>
             <% } else { %>

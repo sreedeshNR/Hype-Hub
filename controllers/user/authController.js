@@ -55,7 +55,10 @@ const postRegister = async (req, res, next) => {
     }
 
     req.session.otpEmail = email;
-    res.redirect("/verify-otp");
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/verify-otp");
+    });
 
   } catch (error) {
     console.error("Registration Error:", error);
@@ -97,15 +100,22 @@ const postVerifyOtp = async(req,res,next)=>{
           req.session.user = {
             _id: user._id,
             fullName: user.fullName,
+            email: user.email,
             username: user.username,
             profileImage: user.profileImage,
             role: user.role
           }
-          return res.redirect("/home")
+          return req.session.save((err) => {
+            if (err) return next(err);
+            res.redirect("/home");
+          });
         }
 
         req.session.success = "Account verified! Please login.";
-        return res.redirect("/login")
+        return req.session.save((err) => {
+          if (err) return next(err);
+          res.redirect("/login");
+        });
 
       }catch(serviceError){
         return res.status(serviceError.status || 400).render("user/auth/verify-otp",{
@@ -180,7 +190,10 @@ const postLogin = async(req,res,next)=>{
         role: user.role,
       }
 
-      res.redirect("/home")
+      req.session.save((err) => {
+        if (err) return next(err);
+        res.redirect("/home");
+      });
     }catch(serviceError){
       if(serviceError.field === "unverified"){
         try{
@@ -190,7 +203,10 @@ const postLogin = async(req,res,next)=>{
         }
         req.session.otpEmail = email;
         req.session.fromLogin = true;
-        return res.redirect("/verify-otp");
+        return req.session.save((err) => {
+          if (err) return next(err);
+          res.redirect("/verify-otp");
+        });
       }
       return res.status(serviceError.status || 400).render("user/auth/login",{
         title: "Login",
@@ -205,9 +221,12 @@ const postLogin = async(req,res,next)=>{
   }
 };
 
-const logout = (req,res)=>{
-  req.session.user = null;
-  res.redirect("/")
+const logout = (req, res, next) => {
+  req.session.destroy((err) => {
+    if (err) return next(err);
+    res.clearCookie("user_session", { path: "/" });
+    res.redirect("/");
+  });
 };
 
 
@@ -237,7 +256,10 @@ const postForgotPassword = async(req,res,next)=>{
     }
 
     req.session.resetEmail = email;
-    res.redirect("/verify-reset-otp")
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/verify-reset-otp");
+    });
   }catch (error){
     next(error)
   }
@@ -271,7 +293,10 @@ const postVerifyResetOtp = async (req,res,next)=>{
     try{
       await authService.verifyResetOtp(email,otp);
       req.session.resetVerified = true
-      res.redirect("/reset-password");
+      req.session.save((err) => {
+        if (err) return next(err);
+        res.redirect("/reset-password");
+      });
     }catch (serviceError){
       return res.status(serviceError.status || 400).render("user/auth/verify-reset-otp",{
         title: "Verify OTP",
@@ -322,7 +347,10 @@ const postResetPassword = async(req,res,next)=>{
     req.session.resetEmail = null;
     req.session.resetVerified = null;
     req.session.success = "Password updated successfully! Please login.";
-    res.redirect("/login")
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/login");
+    });
   }catch(error){
     next(error)
   }

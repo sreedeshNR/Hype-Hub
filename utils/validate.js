@@ -226,6 +226,15 @@ const validateProduct = (data)=>{
     errors.description = "Description cannot exceed 500 characters."
   }
 
+  if (data.taxRate === undefined || data.taxRate === null || String(data.taxRate).trim() === "") {
+    errors.taxRate = "Tax percentage is required.";
+  } else {
+    const taxNum = Number(data.taxRate);
+    if (isNaN(taxNum) || taxNum < 0 || taxNum > 100) {
+      errors.taxRate = "Tax percentage must be between 0 and 100.";
+    }
+  }
+
   return errors;
 }
 
@@ -345,6 +354,55 @@ const validateReturnReason = (reason) =>
 const validateCancelReason = (reason) =>
   validateOrderReason(reason, { required: false, label: "Cancellation reason" });
 
+const validateCoupon = (data) => {
+  const errors = {};
+  const code = typeof data.code === "string" ? data.code.trim().toUpperCase() : "";
+
+  if (!code) {
+    errors.code = "Coupon code is required.";
+  } else if (!/^[A-Z0-9_-]{3,20}$/.test(code)) {
+    errors.code = "Code must be 3-20 uppercase letters, numbers, hyphens, or underscores.";
+  }
+
+  const discountType = data.discountType;
+  if (!["PERCENTAGE", "FLAT"].includes(discountType)) {
+    errors.discountType = "Select a valid discount type.";
+  }
+
+  const discountValue = Number(data.discountValue);
+  if (isNaN(discountValue) || discountValue <= 0) {
+    errors.discountValue = "Discount value must be greater than 0.";
+  } else if (discountType === "PERCENTAGE" && discountValue > 90) {
+    errors.discountValue = "Percentage discount cannot exceed 90%.";
+  }
+
+  const maxDiscount = Number(data.maxDiscount || 0);
+  if (isNaN(maxDiscount) || maxDiscount < 0) {
+    errors.maxDiscount = "Max discount cannot be negative.";
+  }
+
+  const minPurchase = Number(data.minPurchase || 0);
+  if (isNaN(minPurchase) || minPurchase < 0) {
+    errors.minPurchase = "Minimum purchase cannot be negative.";
+  }
+
+  const usageLimit = Number(data.usageLimit || 0);
+  if (isNaN(usageLimit) || usageLimit < 0) {
+    errors.usageLimit = "Usage limit cannot be negative.";
+  }
+
+  if (!data.expiryDate) {
+    errors.expiryDate = "Expiry date is required.";
+  } else {
+    const exp = new Date(data.expiryDate);
+    if (isNaN(exp.getTime())) {
+      errors.expiryDate = "Enter a valid expiry date.";
+    }
+  }
+
+  return errors;
+};
+
 module.exports = {
   validateRegister,
   validateLogin,
@@ -358,4 +416,5 @@ module.exports = {
   validateVariant,
   validateReturnReason,
   validateCancelReason,
+  validateCoupon,
 };

@@ -17,13 +17,10 @@ app.set("views", path.join(__dirname, "views"));
 // All middleware in one place
 setupMiddleware(app);
 
+const homeController = require("./controllers/user/homeController");
+
 // Root Route
-app.get("/", (req, res) => {
-  res.render("user/landing", {
-    title: "HypeHub - Own The Culture",
-    user: req.session.user || null,
-  });
-});
+app.get("/", homeController.getLandingPage);
 
 // Routes
 const authRoutes = require("./routes/user/authRoutes");
@@ -37,11 +34,13 @@ const brandRoutes = require("./routes/admin/brandRoutes")
 const productRoutes = require("./routes/admin/productRoutes")
 const adminOrderRoutes = require("./routes/admin/orderRoutes")
 const inventoryRoutes = require("./routes/admin/inventoryRoutes")
+const adminCouponRoutes = require("./routes/admin/couponRoutes")
 const userProductRoutes = require("./routes/user/productRoutes")
 const cartRoutes = require("./routes/user/cartRoutes")
 const wishlistRoutes = require("./routes/user/wishlistRoutes")
 const checkoutRoutes = require("./routes/user/checkoutRoutes")
 const orderRoutes = require("./routes/user/orderRoutes")
+const userCouponRoutes = require("./routes/user/couponRoutes")
 
 const errorHandler = require("./middlewares/errorMiddleware");
 
@@ -59,12 +58,14 @@ app.use("/", brandRoutes);
 app.use("/", productRoutes);
 app.use("/", adminOrderRoutes);
 app.use("/", inventoryRoutes);
+app.use("/", adminCouponRoutes);
 
 app.use("/", userProductRoutes)
 app.use("/", cartRoutes);
 app.use("/", wishlistRoutes);
 app.use("/", checkoutRoutes);
 app.use("/", orderRoutes);
+app.use("/", userCouponRoutes);
 
 app.use(errorHandler)
 

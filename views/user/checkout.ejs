@@ -77,12 +77,12 @@
       background: #ff6b35;
       color: #ffffff;
     }
-    .address-list {
+    .address-list, .payment-methods-list {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
-    .address-option {
+    .address-option, .payment-option {
       display: flex;
       gap: 14px;
       align-items: flex-start;
@@ -93,20 +93,18 @@
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
     }
-    .address-option.selected {
+    .address-option.selected, .payment-option.selected {
       border-color: #ff6b35;
       background: #1d1512;
     }
-    .address-option input[type="radio"] {
+    .address-option input[type="radio"], .payment-option input[type="radio"] {
       margin-top: 4px;
       accent-color: #ff6b35;
       width: 16px;
       height: 16px;
       cursor: pointer;
     }
-    .address-body {
-      flex: 1;
-    }
+    .address-body { flex: 1; }
     .address-top {
       display: flex;
       justify-content: space-between;
@@ -115,11 +113,7 @@
       flex-wrap: wrap;
       margin-bottom: 8px;
     }
-    .badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .badges { display: flex; align-items: center; gap: 8px; }
     .type-badge {
       font-size: 10px;
       font-weight: 700;
@@ -139,11 +133,7 @@
       border: 1px solid rgba(255, 107, 53, 0.4);
       letter-spacing: 0.6px;
     }
-    .address-actions {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
+    .address-actions { display: flex; gap: 10px; align-items: center; }
     .link-action {
       color: #aaa;
       font-size: 12px;
@@ -154,20 +144,9 @@
       cursor: pointer;
       font-weight: 700;
     }
-    .link-action:hover {
-      color: #ff6b35;
-    }
-    .address-name {
-      font-weight: 700;
-      font-size: 15px;
-      margin: 0 0 4px 0;
-    }
-    .address-meta {
-      color: #aaa;
-      font-size: 13px;
-      line-height: 1.5;
-      margin: 0;
-    }
+    .link-action:hover { color: #ff6b35; }
+    .address-name { font-weight: 700; font-size: 15px; margin: 0 0 4px 0; }
+    .address-meta { color: #aaa; font-size: 13px; line-height: 1.5; margin: 0; }
     .empty-address {
       text-align: center;
       padding: 32px 16px;
@@ -175,36 +154,130 @@
       border: 1px dashed #333;
       border-radius: 10px;
     }
-    .empty-address p {
-      color: #999;
-      margin: 0 0 14px 0;
-      font-size: 14px;
-    }
-    .payment-option {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: #121212;
-      border: 1px solid #ff6b35;
-      border-radius: 10px;
-      padding: 16px;
-      cursor: pointer;
-    }
-    .payment-option input[type="radio"] {
-      accent-color: #ff6b35;
-      width: 16px;
-      height: 16px;
-    }
+    .empty-address p { color: #999; margin: 0 0 14px 0; font-size: 14px; }
     .payment-info h4 {
       margin: 0 0 4px 0;
       font-size: 14px;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .payment-info p {
-      margin: 0;
+    .payment-tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 107, 53, 0.15);
+      color: #ff6b35;
+    }
+    .payment-info p { margin: 0; font-size: 12px; color: #999; }
+
+    /* Coupon Box */
+    .coupon-box {
+      background: #121212;
+      border: 1px solid #26262e;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .coupon-box-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+    .coupon-input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .coupon-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      background: #0b0b0e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    .coupon-input-row input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-apply-coupon {
+      padding: 10px 16px;
+      background: #ff6b35;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
       font-size: 12px;
-      color: #999;
+      font-weight: 700;
+      cursor: pointer;
     }
+    .btn-apply-coupon:disabled {
+      background: #333;
+      color: #777;
+      cursor: not-allowed;
+    }
+    .applied-coupon-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(68, 204, 68, 0.12);
+      border: 1px solid rgba(68, 204, 68, 0.35);
+      color: #5ce05c;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-remove-coupon {
+      background: transparent;
+      border: 1px solid #ff5555;
+      color: #ff5555;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-remove-coupon:hover {
+      background: #ff5555;
+      color: #fff;
+    }
+    .coupon-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      min-height: 16px;
+    }
+    .available-coupons {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .coupon-chip {
+      background: #1b1b22;
+      border: 1px dashed #3e3e4a;
+      color: #ddd;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .coupon-chip:hover:not(:disabled) {
+      border-color: #ff6b35;
+      color: #ff6b35;
+    }
+    .coupon-chip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .summary-card {
       background: #1a1a1a;
       border: 1px solid #242424;
@@ -218,7 +291,7 @@
       flex-direction: column;
       gap: 14px;
       margin-bottom: 20px;
-      max-height: 360px;
+      max-height: 300px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -232,16 +305,13 @@
       padding: 10px;
     }
     .order-item img {
-      width: 64px;
-      height: 64px;
+      width: 60px;
+      height: 60px;
       object-fit: cover;
       border-radius: 6px;
       background: #111;
     }
-    .order-item-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .order-item-info { flex: 1; min-width: 0; }
     .order-item-info h4 {
       margin: 0 0 4px 0;
       font-size: 13px;
@@ -250,17 +320,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .order-item-info p {
-      margin: 2px 0;
-      font-size: 12px;
-      color: #999;
-    }
-    .order-item-price {
-      text-align: right;
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-    }
+    .order-item-info p { margin: 2px 0; font-size: 12px; color: #999; }
+    .order-item-price { text-align: right; font-size: 14px; font-weight: 700; color: #fff; }
     .order-item-mrp {
       display: block;
       font-size: 11px;
@@ -275,10 +336,7 @@
       color: #aaaaaa;
       margin-bottom: 12px;
     }
-    .summary-row.discount span:last-child {
-      color: #44cc44;
-      font-weight: 700;
-    }
+    .summary-row.discount span:last-child { color: #44cc44; font-weight: 700; }
     .summary-total {
       display: flex;
       justify-content: space-between;
@@ -288,9 +346,7 @@
       font-size: 18px;
       font-weight: 900;
     }
-    .summary-total span:last-child {
-      color: #ff6b35;
-    }
+    .summary-total span:last-child { color: #ff6b35; }
     .btn-place-order {
       width: 100%;
       padding: 16px;
@@ -305,14 +361,8 @@
       cursor: pointer;
       transition: background 0.2s;
     }
-    .btn-place-order:hover:not(:disabled) {
-      background: #e55a25;
-    }
-    .btn-place-order:disabled {
-      background: #2a2a2a;
-      color: #666;
-      cursor: not-allowed;
-    }
+    .btn-place-order:hover:not(:disabled) { background: #e55a25; }
+    .btn-place-order:disabled { background: #2a2a2a; color: #666; cursor: not-allowed; }
     .alert-box {
       padding: 12px 16px;
       border-radius: 8px;
@@ -320,16 +370,8 @@
       font-size: 13px;
       font-weight: 700;
     }
-    .alert-success {
-      background: #1a2a1a;
-      color: #44cc44;
-      border: 1px solid #114411;
-    }
-    .alert-error {
-      background: #2a1a1a;
-      color: #ff4444;
-      border: 1px solid #441111;
-    }
+    .alert-success { background: #1a2a1a; color: #44cc44; border: 1px solid #114411; }
+    .alert-error { background: #2a1a1a; color: #ff4444; border: 1px solid #441111; }
     @media (max-width: 900px) {
       .checkout-container { padding: 0 20px; }
       .checkout-grid { grid-template-columns: 1fr; }
@@ -340,7 +382,7 @@
 
   <%- include('partials/navbar') %>
 
-  <div class="checkout-container">
+  <main class="checkout-container">
     <div class="breadcrumbs">
       <a href="/cart">Cart</a> &rarr; <span>Checkout</span>
     </div>
@@ -355,7 +397,11 @@
       <div class="alert-box alert-error" id="flashError"><%= error %></div>
     <% } %>
 
-    <div class="alert-box alert-error" id="checkoutError" style="display: none;"></div>
+    <% if (typeof couponError !== 'undefined' && couponError) { %>
+      <div class="alert-box alert-error"><%= couponError %></div>
+    <% } %>
+
+    <div class="alert-box alert-error" id="checkoutError" style="display: none;" role="alert"></div>
 
     <div class="checkout-grid">
       <!-- LEFT COLUMN: Delivery Address & Payment -->
@@ -426,17 +472,35 @@
             <h2>2. PAYMENT METHOD</h2>
           </div>
 
-          <label class="payment-option">
-            <input type="radio" name="paymentMethod" value="COD" checked />
-            <div class="payment-info">
-              <h4>Cash on Delivery (COD)</h4>
-              <p>Pay safely in cash or UPI upon delivery at your doorstep.</p>
-            </div>
-          </label>
+          <div class="payment-methods-list">
+            <label class="payment-option selected">
+              <input type="radio" name="paymentMethod" value="COD" checked onchange="selectPaymentCard(this)" />
+              <div class="payment-info">
+                <h4>Cash on Delivery (COD)</h4>
+                <p>Pay in cash or UPI when your order arrives at your doorstep.</p>
+              </div>
+            </label>
+
+            <label class="payment-option">
+              <input type="radio" name="paymentMethod" value="RAZORPAY" onchange="selectPaymentCard(this)" />
+              <div class="payment-info">
+                <h4>Razorpay <span class="payment-tag">ONLINE</span></h4>
+                <p>Pay securely using UPI, Debit/Credit Card, NetBanking, or Wallets.</p>
+              </div>
+            </label>
+
+            <label class="payment-option">
+              <input type="radio" name="paymentMethod" value="PAYPAL" onchange="selectPaymentCard(this)" />
+              <div class="payment-info">
+                <h4>PayPal <span class="payment-tag">INTERNATIONAL</span></h4>
+                <p>Fast, secure checkout using your PayPal account or international cards.</p>
+              </div>
+            </label>
+          </div>
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: Order Summary -->
+      <!-- RIGHT COLUMN: Order Summary & Coupons -->
       <div>
         <div class="summary-card">
           <div class="card-header">
@@ -450,7 +514,7 @@
                 <div class="order-item-info">
                   <h4><%= item.productName %></h4>
                   <p>Size: UK <%= item.size %> <% if (item.color) { %>&middot; <%= item.color %><% } %></p>
-                  <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %></p>
+                  <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %> &middot; Tax (<%= item.taxRate %>%): ₹<%= item.taxAmount %></p>
                 </div>
                 <div class="order-item-price">
                   ₹<%= item.itemTotal %>
@@ -462,34 +526,88 @@
             <% }) %>
           </div>
 
+          <!-- Coupon Application -->
+          <div class="coupon-box">
+            <label for="couponCodeInput" class="coupon-box-label">HAVE A PROMO COUPON?</label>
+            <div class="coupon-input-row">
+              <input
+                type="text"
+                id="couponCodeInput"
+                placeholder="Enter coupon code"
+                value="<%= appliedCoupon ? appliedCoupon.code : '' %>"
+                <%= appliedCoupon ? 'disabled' : '' %>
+              />
+              <button
+                type="button"
+                id="applyCouponBtn"
+                class="btn-apply-coupon"
+                onclick="applyCoupon()"
+                <%= appliedCoupon ? 'disabled' : '' %>
+              >
+                <%= appliedCoupon ? 'Applied' : 'Apply' %>
+              </button>
+            </div>
+
+            <div id="appliedCouponBanner" class="applied-coupon-banner" style="display: <%= appliedCoupon ? 'flex' : 'none' %>;">
+              <span id="appliedCouponText">
+                <%= appliedCoupon ? `✓ ${appliedCoupon.code} applied (-₹${appliedCoupon.discount})` : '' %>
+              </span>
+              <button type="button" class="btn-remove-coupon" onclick="removeCoupon()">Remove</button>
+            </div>
+
+            <div id="couponMessage" class="coupon-msg" aria-live="polite"></div>
+
+            <% if (typeof availableCoupons !== 'undefined' && availableCoupons.length > 0) { %>
+              <div class="available-coupons" id="availableCouponsList">
+                <% availableCoupons.forEach(c => { %>
+                  <button
+                    type="button"
+                    class="coupon-chip"
+                    onclick="fillAndApplyCoupon('<%= c.code %>')"
+                    <%= appliedCoupon ? 'disabled' : '' %>
+                    title="<%= c.minPurchase > 0 ? `Min order ₹${c.minPurchase}` : 'No minimum order' %>"
+                  >
+                    <strong><%= c.code %></strong> &middot; <%= c.discountType === 'PERCENTAGE' ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF` %>
+                  </button>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Breakdown -->
           <div class="summary-row">
             <span>Original Price (MRP)</span>
-            <span>₹<%= summary.regularTotal %></span>
+            <span id="sumRegularTotal">₹<%= summary.regularTotal %></span>
           </div>
 
           <div class="summary-row discount">
             <span>Product Discount</span>
-            <span><%= summary.discount > 0 ? `-₹${summary.discount}` : '₹0' %></span>
+            <span id="sumProductDiscount"><%= summary.discount > 0 ? `-₹${summary.discount}` : '₹0' %></span>
           </div>
 
           <div class="summary-row">
             <span>Subtotal</span>
-            <span>₹<%= summary.subtotal %></span>
+            <span id="sumSubtotal">₹<%= summary.subtotal %></span>
+          </div>
+
+          <div class="summary-row discount" id="couponDiscountRow">
+            <span id="couponDiscountLabel">Coupon Discount<%= appliedCoupon ? ` (${appliedCoupon.code})` : '' %></span>
+            <span id="sumCouponDiscount"><%= summary.couponDiscount > 0 ? `-₹${summary.couponDiscount}` : '₹0' %></span>
           </div>
 
           <div class="summary-row">
-            <span>Tax (GST 5%)</span>
-            <span>₹<%= summary.tax %></span>
+            <span>Total Tax</span>
+            <span id="sumTax">₹<%= summary.tax %></span>
           </div>
 
           <div class="summary-row">
             <span>Shipping</span>
-            <span><%= summary.shippingCharge === 0 ? 'Free' : `₹${summary.shippingCharge}` %></span>
+            <span id="sumShipping"><%= summary.shippingCharge === 0 ? 'Free' : `₹${summary.shippingCharge}` %></span>
           </div>
 
           <div class="summary-total">
             <span>Final Total</span>
-            <span>₹<%= summary.finalAmount %></span>
+            <span id="sumFinalAmount">₹<%= summary.finalAmount %></span>
           </div>
 
           <button
@@ -504,9 +622,12 @@
         </div>
       </div>
     </div>
-  </div>
+  </main>
 
+  <script src="/js/payment-checkout.js"></script>
   <script>
+    const HAS_ADDRESS = <%= addresses.length > 0 ? 'true' : 'false' %>;
+
     function showCheckoutError(message) {
       const box = document.getElementById('checkoutError');
       if (!box) return;
@@ -515,12 +636,117 @@
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    function updateOrderButtonLabel() {
+      const btn = document.getElementById('placeOrderBtn');
+      if (!btn || !HAS_ADDRESS) return;
+      const selected = document.querySelector('input[name="paymentMethod"]:checked');
+      const method = selected ? selected.value : 'COD';
+      if (method === 'RAZORPAY') {
+        btn.textContent = 'PAY WITH RAZORPAY';
+      } else if (method === 'PAYPAL') {
+        btn.textContent = 'PAY WITH PAYPAL';
+      } else {
+        btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
+      }
+    }
+
     function selectAddressCard(radio) {
-      document.querySelectorAll('.address-option').forEach((card) => {
-        card.classList.remove('selected');
-      });
+      document.querySelectorAll('.address-option').forEach((card) => card.classList.remove('selected'));
       const parent = radio.closest('.address-option');
       if (parent) parent.classList.add('selected');
+    }
+
+    function selectPaymentCard(radio) {
+      document.querySelectorAll('.payment-option').forEach((card) => card.classList.remove('selected'));
+      const parent = radio.closest('.payment-option');
+      if (parent) parent.classList.add('selected');
+      updateOrderButtonLabel();
+    }
+
+    function updateSummaryBreakdown(summary, appliedCoupon) {
+      document.getElementById('sumRegularTotal').textContent = `₹${summary.regularTotal}`;
+      document.getElementById('sumProductDiscount').textContent = summary.discount > 0 ? `-₹${summary.discount}` : '₹0';
+      document.getElementById('sumSubtotal').textContent = `₹${summary.subtotal}`;
+      document.getElementById('couponDiscountLabel').textContent = appliedCoupon ? `Coupon Discount (${appliedCoupon.code})` : 'Coupon Discount';
+      document.getElementById('sumCouponDiscount').textContent = summary.couponDiscount > 0 ? `-₹${summary.couponDiscount}` : '₹0';
+      document.getElementById('sumTax').textContent = `₹${summary.tax}`;
+      document.getElementById('sumShipping').textContent = summary.shippingCharge === 0 ? 'Free' : `₹${summary.shippingCharge}`;
+      document.getElementById('sumFinalAmount').textContent = `₹${summary.finalAmount}`;
+    }
+
+    function setCouponUiState(appliedCoupon) {
+      const input = document.getElementById('couponCodeInput');
+      const applyBtn = document.getElementById('applyCouponBtn');
+      const banner = document.getElementById('appliedCouponBanner');
+      const bannerText = document.getElementById('appliedCouponText');
+      const chips = document.querySelectorAll('.coupon-chip');
+
+      if (appliedCoupon) {
+        input.value = appliedCoupon.code;
+        input.disabled = true;
+        applyBtn.disabled = true;
+        applyBtn.textContent = 'Applied';
+        bannerText.textContent = `✓ ${appliedCoupon.code} applied (-₹${appliedCoupon.discount})`;
+        banner.style.display = 'flex';
+        chips.forEach((chip) => { chip.disabled = true; });
+      } else {
+        input.value = '';
+        input.disabled = false;
+        applyBtn.disabled = false;
+        applyBtn.textContent = 'Apply';
+        banner.style.display = 'none';
+        chips.forEach((chip) => { chip.disabled = false; });
+      }
+    }
+
+    function showCouponMessage(text, isSuccess) {
+      const el = document.getElementById('couponMessage');
+      if (!el) return;
+      el.style.color = isSuccess ? '#5ce05c' : '#ff5555';
+      el.textContent = text;
+    }
+
+    function fillAndApplyCoupon(code) {
+      const input = document.getElementById('couponCodeInput');
+      if (input.disabled) {
+        showCouponMessage('Remove your current coupon before applying another one.', false);
+        return;
+      }
+      input.value = code;
+      applyCoupon();
+    }
+
+    async function applyCoupon() {
+      const input = document.getElementById('couponCodeInput');
+      const code = input.value.trim();
+      if (!code) {
+        showCouponMessage('Please enter a coupon code.', false);
+        return;
+      }
+
+      const result = await window.HypeHubPayments.postJson('/checkout/apply-coupon', { couponCode: code });
+      if (!result) return;
+
+      if (result.ok && result.data.success) {
+        updateSummaryBreakdown(result.data.summary, result.data.appliedCoupon);
+        setCouponUiState(result.data.appliedCoupon);
+        showCouponMessage(result.data.message, true);
+      } else {
+        showCouponMessage(result.data?.message || 'Could not apply coupon.', false);
+      }
+    }
+
+    async function removeCoupon() {
+      const result = await window.HypeHubPayments.postJson('/checkout/remove-coupon', {});
+      if (!result) return;
+
+      if (result.ok && result.data.success) {
+        updateSummaryBreakdown(result.data.summary, null);
+        setCouponUiState(null);
+        showCouponMessage('Coupon removed.', true);
+      } else {
+        showCouponMessage(result.data?.message || 'Could not remove coupon.', false);
+      }
     }
 
     async function setAsDefaultAddress(event, addressId) {
@@ -530,7 +756,7 @@
       try {
         const res = await fetch(`/addresses/set-default/${addressId}`, {
           method: 'POST',
-          headers: { 'Accept': 'application/json' },
+          headers: { Accept: 'application/json' },
         });
         const data = await res.json();
 
@@ -570,44 +796,67 @@
         return;
       }
 
+      const paymentMethod = selectedPayment.value;
       const btn = document.getElementById('placeOrderBtn');
       isPlacingOrder = true;
       btn.disabled = true;
-      btn.textContent = 'PLACING ORDER...';
+      btn.textContent = paymentMethod === 'COD' ? 'PLACING ORDER...' : 'OPENING PAYMENT GATEWAY...';
 
       try {
-        const res = await fetch('/checkout/place-order', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify({
+        if (paymentMethod === 'COD') {
+          const result = await window.HypeHubPayments.postJson('/checkout/place-order', {
             addressId: selectedAddress.value,
-            paymentMethod: selectedPayment.value,
-          }),
-        });
+            paymentMethod: 'COD',
+          });
+          if (!result) return;
 
-        const data = await res.json();
-
-        if (res.status === 401 || data.redirect) {
-          window.location.href = data.redirect || '/login';
+          if (result.ok && result.data.success && result.data.redirectUrl) {
+            window.location.href = result.data.redirectUrl;
+          } else {
+            showCheckoutError(result.data?.message || 'Could not place order.');
+            btn.disabled = false;
+            updateOrderButtonLabel();
+            isPlacingOrder = false;
+          }
           return;
         }
 
-        if (data.success && data.redirectUrl) {
-          window.location.href = data.redirectUrl;
-        } else {
-          showCheckoutError(data.message || 'Could not place order.');
+        // Online payment (Razorpay / PayPal)
+        const result = await window.HypeHubPayments.postJson('/checkout/create-payment-order', {
+          addressId: selectedAddress.value,
+          paymentMethod,
+        });
+        if (!result) return;
+
+        if (!result.ok || !result.data.success) {
+          showCheckoutError(result.data?.message || 'Could not initiate online payment.');
           btn.disabled = false;
-          btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
+          updateOrderButtonLabel();
           isPlacingOrder = false;
+          return;
         }
+
+        await window.HypeHubPayments.launchGatewayCheckout({
+          orderId: result.data.orderId,
+          finalAmount: result.data.finalAmount,
+          gatewayData: result.data.gatewayData,
+          userDetails: result.data.userDetails,
+          onError: (msg) => {
+            showCheckoutError(msg);
+            btn.disabled = false;
+            updateOrderButtonLabel();
+            isPlacingOrder = false;
+          },
+        });
+
+        btn.disabled = false;
+        updateOrderButtonLabel();
+        isPlacingOrder = false;
       } catch (err) {
         console.error('Order placement error:', err);
         showCheckoutError('Something went wrong. Please try again.');
         btn.disabled = false;
-        btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
+        updateOrderButtonLabel();
         isPlacingOrder = false;
       }
     }

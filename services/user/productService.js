@@ -5,7 +5,8 @@ const Brand = require('../../models/Brand');
 
 
 const getShopData = async (queryData) => {
-    const { search, category, brand, minPrice, maxPrice, sort, page = 1, limit = 9 } = queryData;
+    const { search, category, brand, minPrice, maxPrice, sort, page = 1, limit = 6 } = queryData;
+    const parsedLimit = Math.max(1, parseInt(limit, 10) || 6);
 
     const categories = await Category.find({ isActive: true, isDeleted: false }).lean();
     const brands = await Brand.find({ isActive: true, isDeleted: false }).lean();
@@ -61,19 +62,53 @@ const getShopData = async (queryData) => {
         productsWithVariants.sort((a, b) => b._id.toString().localeCompare(a._id.toString()));
     }
 
-    const startIndex = (page - 1) * limit;
-    const endIndex = page * limit;
+    const totalProducts = productsWithVariants.length;
+    const totalPages = Math.max(1, Math.ceil(totalProducts / parsedLimit));
+    const requestedPage = Math.max(1, parseInt(page, 10) || 1);
+    const currentPage = Math.min(requestedPage, totalPages);
+
+    const startIndex = (currentPage - 1) * parsedLimit;
+    const endIndex = startIndex + parsedLimit;
     const paginatedProducts = productsWithVariants.slice(startIndex, endIndex);
-    const totalPages = Math.ceil(productsWithVariants.length / limit);
 
     return {
         products: paginatedProducts,
         categories,
         brands,
         totalPages,
-        currentPage: Number(page),
-        totalProducts: productsWithVariants.length
+        currentPage,
+        totalProducts
     };
+};
+
+const getFeaturedProducts = async (limit = 6) => {
+    const products = await Product.find({ isListed: true, isDeleted: false })
+        .populate('categoryId', 'name')
+        .populate('brandId', 'name')
+        .sort({ _id: -1 })
+        .lean();
+
+    const featured = [];
+    for (const product of products) {
+        if (featured.length >= limit) break;
+        const variant = await Variant.findOne({ productId: product._id }).lean();
+        if (!variant) continue;
+
+        const price = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+        const totalStock = Array.isArray(variant.sizes)
+            ? variant.sizes.reduce((sum, s) => sum + (s.quantity || 0), 0)
+            : 0;
+
+        featured.push({
+            ...product,
+            price,
+            regularPrice: variant.regularPrice,
+            image: variant.images && variant.images.length > 0 ? variant.images[0] : '/images/placeholder.jpg',
+            totalStock
+        });
+    }
+
+    return featured;
 };
 
 
@@ -126,5 +161,6 @@ const getProductDetails = async (slug) => {
 
 module.exports = {
     getShopData,
+    getFeaturedProducts,
     getProductDetails
 };

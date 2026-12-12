@@ -11,117 +11,129 @@
 
   <%- include('partials/navbar') %>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="hero-content">
-      <span class="hero-badge">LOOKING FOR THE BEST</span>
-      <h1>OWN THE <span>CULTURE.</span></h1>
-      <p>The definitive marketplace for elite streetwear and rare sneaker drops. Find the culture curated for the ones who lead it.</p>
-      <a href="/register" class="btn-hero">SHOP NOW</a>
-    </div>
-    <div class="hero-image">
-      <img src="/images/home/hero-shoe.png" alt="Hero Shoe"/>
-    </div>
-  </section>
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-content">
+        <span class="hero-badge">FRESH ARRIVALS</span>
+        <h1>STEP INTO <span>STYLE.</span></h1>
+        <p>Discover authentic sneakers and everyday streetwear curated for comfort, quality, and standout style.</p>
+        <a href="/shop" class="btn-hero">Shop Now</a>
+      </div>
+      <div class="hero-image">
+        <img src="/images/home/hero-shoe.png" alt="Featured sneaker on display"/>
+      </div>
+    </section>
 
-  <!-- Trending Now -->
-  <section class="trending">
-    <div class="section-header">
-      <h2>TRENDING NOW</h2>
-      <p class="section-sub">High visibility, first to know every drop.</p>
-      <a href="#" class="view-all">VIEW ALL →</a>
-    </div>
-    <div class="product-grid">
-      <div class="product-card">
-        <div class="product-img-wrap">
-          <img src="/images/home/shoe1.png" alt="Product"/>
-          <span class="product-tag">NEW</span>
-        </div>
-        <h3>AIR FORCE 1 Supreme - Blackest</h3>
-        <p class="product-brand">Tactical wear, fits well</p>
-        <p class="product-price">₹4999</p>
+    <!-- Featured Products -->
+    <section class="trending">
+      <div class="section-header">
+        <h2>FEATURED SNEAKERS</h2>
+        <p class="section-sub">Latest listed styles ready to ship straight to your door.</p>
+        <a href="/shop" class="view-all">View All →</a>
       </div>
-      <div class="product-card">
-        <div class="product-img-wrap">
-          <img src="/images/home/shoe2.png" alt="Product"/>
-          <span class="product-tag urgent">URGENT</span>
-        </div>
-        <h3> La Air Jordan 1 Retro High Dark Mocha est</h3>
-        <p class="product-brand">Tactical wear, fits well</p>
-        <p class="product-price">₹4299</p>
-      </div>
-      <div class="product-card">
-        <div class="product-img-wrap">
-          <img src="/images/home/shoe3.png" alt="Product"/>
-        </div>
-        <h3>Jordan 1 Retro High Dark Mocha</h3>
-        <p class="product-brand">Tactical wear, fits well</p>
-        <p class="product-price">₹3500</p>
-      </div>
-    </div>
-  </section>
 
-  <!-- Banner Section -->
-  <section class="banner">
-    <div class="banner-content">
-      <span class="banner-tag">LEGEND</span>
-      <h2>ENGINEERED <br/>FOR THE NIGHT.</h2>
-      <p>Our latest capsule collection merges tactical utility with high-visibility aesthetics. Designed for the ones who explore and dominate.</p>
-      <a href="#" class="btn-hero">SHOP NOW</a>
-    </div>
-  </section>
+      <% if (typeof products !== 'undefined' && products.length > 0) { %>
+        <div class="product-grid">
+          <% products.forEach(product => { %>
+            <div class="product-card">
+              <a href="/product/<%= product.slug %>" class="product-card-link">
+                <div class="product-img-wrap">
+                  <img src="<%= product.image %>" alt="<%= product.productName %>"/>
+                  <% if (product.totalStock <= 0) { %>
+                    <span class="product-tag urgent">OUT OF STOCK</span>
+                  <% } else if (product.regularPrice > product.price) { %>
+                    <span class="product-tag">SALE</span>
+                  <% } else { %>
+                    <span class="product-tag">IN STOCK</span>
+                  <% } %>
+                </div>
+                <h3><%= product.productName %></h3>
+                <p class="product-brand"><%= product.brandId ? product.brandId.name : 'HypeHub' %></p>
+                <div class="product-price-row">
+                  <p class="product-price">₹<%= product.price %></p>
+                  <% if (product.regularPrice > product.price) { %>
+                    <span class="product-regular-price">₹<%= product.regularPrice %></span>
+                  <% } %>
+                </div>
+              </a>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div style="text-align: center; padding: 48px; background: #16161a; border-radius: 12px; border: 1px solid #222;">
+          <p style="color: #aaa; margin-bottom: 16px;">New sneakers are arriving soon.</p>
+          <a href="/shop" class="btn-hero">Browse Store</a>
+        </div>
+      <% } %>
+    </section>
 
-  <!-- Archives Section -->
-  <section class="archives">
-    <h2>THE ARCHIVES</h2>
-    <div class="archives-grid">
-      <div class="archive-card">
-        <img src="/images/home/archive1.png" alt="Lifestyle"/>
-        <div class="archive-info">
-          <h3>CASUAL</h3>
-          <p>View Collection →</p>
-        </div>
+    <!-- Banner Section -->
+    <section class="banner">
+      <div class="banner-content">
+        <span class="banner-tag">QUALITY GUARANTEED</span>
+        <h2>BUILT FOR <br/>EVERYDAY WEAR.</h2>
+        <p>Every pair is checked for authenticity and quality before it reaches your doorstep, with simple returns if the fit isn't right.</p>
+        <a href="/shop" class="btn-hero">Explore Store</a>
       </div>
-      <div class="archive-card">
-        <img src="/images/home/archive2.png" alt="Footwear"/>
-        <div class="archive-info">
-          <h3>FOOTWEAR</h3>
-          <p>View Collection →</p>
-        </div>
+    </section>
+
+    <!-- Shop Categories Section -->
+    <section class="archives">
+      <h2>SHOP BY STYLE</h2>
+      <div class="archives-grid">
+        <a href="/shop" class="archive-card archive-card-link">
+          <img src="/images/home/archive1.png" alt="Casual sneakers collection"/>
+          <div class="archive-info">
+            <h3>CASUAL</h3>
+            <p>Browse Collection →</p>
+          </div>
+        </a>
+        <a href="/shop" class="archive-card archive-card-link">
+          <img src="/images/home/archive2.png" alt="Performance and streetwear footwear"/>
+          <div class="archive-info">
+            <h3>FOOTWEAR</h3>
+            <p>Browse Collection →</p>
+          </div>
+        </a>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-top">
       <div class="footer-brand">
         <h3>HypeHub</h3>
-        <p>The definitive marketplace for elite streetwear and rare sneaker drops.</p>
+        <p>Your trusted online store for authentic sneakers, streetwear, and everyday footwear.</p>
       </div>
       <div class="footer-links">
         <div class="footer-col">
-          <h4>ARTICLES</h4>
-          <a href="#">Drops</a>
-          <a href="#">News</a>
-          <a href="#">Guides</a>
-          <a href="#">Events</a>
+          <h4>SHOP</h4>
+          <a href="/shop">All Sneakers</a>
+          <a href="/shop?sort=newest">New Arrivals</a>
+          <a href="/shop?sort=price-low">Price: Low to High</a>
         </div>
         <div class="footer-col">
-          <h4>SUPPORT</h4>
-          <a href="#">Shipping</a>
-          <a href="#">Authentication</a>
-          <a href="#">Contact</a>
+          <h4>CUSTOMER CARE</h4>
+          <a href="/about">About Us</a>
+          <a href="/contact">Contact Us</a>
         </div>
         <div class="footer-col">
-          <h4>LINKS</h4>
-          <a href="#">Privacy</a>
-          <a href="#">Terms</a>
+          <h4>ACCOUNT</h4>
+          <% if (typeof user !== 'undefined' && user) { %>
+            <a href="/profile">My Profile</a>
+            <a href="/orders">My Orders</a>
+            <a href="/cart">Shopping Cart</a>
+          <% } else { %>
+            <a href="/login">Log In</a>
+            <a href="/register">Sign Up</a>
+          <% } %>
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <p>© 2024 HypeHub Marketplace. All rights reserved.</p>
+      <p>© <%= new Date().getFullYear() %> HypeHub Store. All rights reserved.</p>
     </div>
   </footer>
 

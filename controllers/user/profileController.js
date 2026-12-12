@@ -82,16 +82,19 @@ const postEditProfile = async (req, res, next) => {
       });
     }
 
-    // Build update object ← was missing!
-    const updateData = { fullName, username, phone };
+    // Build update object
+    const updateData = {
+      fullName: fullName.trim(),
+      username: username.trim(),
+      phone: phone ? phone.trim() : "",
+    };
     if (req.file) {
-      updateData.profileImage = req.file.path;
+      updateData.profileImage = req.file.path || req.file.secure_url || "";
     }
 
     const updatedUser = await profileService.updateUserProfile(
       req.session.user._id,
-      updateData,
-      { new: true }
+      updateData
     );
 
     req.session.user.fullName = updatedUser.fullName;
@@ -99,10 +102,61 @@ const postEditProfile = async (req, res, next) => {
     req.session.user.profileImage = updatedUser.profileImage;
 
     req.session.success = "Profile updated successfully!";
-    res.redirect("/profile");
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/profile");
+    });
 
   } catch (error) {
     next(error);
+  }
+};
+
+// POST /profile/avatar
+const uploadProfileAvatar = async (req, res, next) => {
+  try {
+    if (req.uploadError) {
+      return res.status(400).json({
+        success: false,
+        message: req.uploadError,
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid JPG, PNG, or WEBP image (max 2MB).",
+      });
+    }
+
+    const imageUrl = req.file.path || req.file.secure_url;
+    if (!imageUrl) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to upload image. Please check Cloudinary configuration.",
+      });
+    }
+
+    const updatedUser = await profileService.updateUserProfile(
+      req.session.user._id,
+      { profileImage: imageUrl }
+    );
+
+    req.session.user.profileImage = updatedUser.profileImage;
+
+    req.session.save((err) => {
+      if (err) return next(err);
+      return res.status(200).json({
+        success: true,
+        message: "Profile picture updated!",
+        profileImage: updatedUser.profileImage,
+      });
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Could not update profile picture.",
+    });
   }
 };
 
@@ -282,7 +336,10 @@ const postChangeEmail = async (req, res, next) => {
     }
 
     req.session.pendingEmail = newEmail.trim();
-    res.redirect("/profile/verify-email-otp");
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/profile/verify-email-otp");
+    });
 
   } catch (error) {
     next(error);
@@ -339,7 +396,10 @@ const postVerifyEmailOtp = async (req, res, next) => {
     req.session.user.email = newEmail;
     req.session.pendingEmail = null;
     req.session.success = "Email updated successfully!";
-    res.redirect("/profile");
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect("/profile");
+    });
 
   } catch (error) {
     next(error);
@@ -374,6 +434,7 @@ module.exports = {
   getProfile,
   getEditProfile,
   postEditProfile,
+  uploadProfileAvatar,
   getChangePassword,
   postChangePassword,
   getChangeEmail,

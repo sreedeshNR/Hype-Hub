@@ -68,7 +68,7 @@ const postAddProduct = async(req,res,next)=>{
         console.log("BODY DATA:", req.body);
         console.log("FILES RECEIVED:", req.files?.length || 0);
         const {
-            productName, slug, categoryId, brandId, gender, description, color, regularPrice, salePrice,
+            productName, slug, categoryId, brandId, gender, taxRate, description, color, regularPrice, salePrice,
             size, quantity
         } = req.body;
 
@@ -89,7 +89,7 @@ const postAddProduct = async(req,res,next)=>{
 
         const images = req.files ? req.files.map(file => file.path) : [];
 
-        const productData = { productName, slug, categoryId, brandId, gender, description};
+        const productData = { productName, slug, categoryId, brandId, gender, taxRate, description};
         const variantData = { color, regularPrice, salePrice, sizes: formattedSizes, images};
 
 
@@ -231,7 +231,7 @@ const postEditProduct = async(req,res,next) =>{
     try{
         const productId = req.params.id;
         const {
-            productName,categoryId, brandId, gender, description, color,
+            productName,categoryId, brandId, gender, taxRate, description, color,
             regularPrice, salePrice,size, quantity, variantId, existingImages,
         } = req.body;
 
@@ -259,7 +259,7 @@ const postEditProduct = async(req,res,next) =>{
         const finalImages = [...parsedExistingImages,...newUploadImages];
 
 
-        const productData = { productName, categoryId, brandId, gender, description};
+        const productData = { productName, categoryId, brandId, gender, taxRate, description};
         const variantData = { color, regularPrice, salePrice, sizes: formattedSizes, images: finalImages};
 
         const productErrors = validateProduct(productData)

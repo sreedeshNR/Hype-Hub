@@ -127,6 +127,17 @@ const updateOrderStatus = async (orderId, newStatus) => {
     return order;
   }
 
+  if (
+    ["RAZORPAY", "PAYPAL", "ONLINE"].includes(order.paymentMethod) &&
+    order.paymentStatus !== "Paid" &&
+    !["Cancelled"].includes(newStatus)
+  ) {
+    throw {
+      status: 400,
+      message: "Online payment has not been completed for this order.",
+    };
+  }
+
   const allowedNext = VALID_TRANSITIONS[order.orderStatus] || [];
   if (!allowedNext.includes(newStatus)) {
     throw {
@@ -155,10 +166,14 @@ const updateOrderStatus = async (orderId, newStatus) => {
       order.cancelledAt = now;
       order.regularTotal = 0;
       order.discount = 0;
+      order.couponDiscount = 0;
       order.subtotal = 0;
       order.tax = 0;
       order.shippingCharge = 0;
       order.finalAmount = 0;
+      if (order.paymentStatus === "Paid") {
+        order.paymentStatus = "Refunded";
+      }
     } else if (order.paymentStatus === "Paid") {
       order.paymentStatus = "Refunded";
     }
@@ -259,9 +274,11 @@ const handleReturnRequest = async (orderId, itemId, action) => {
     order.orderStatus = "Delivered";
   }
 
-  const summary = calculateSummary(activeItems);
+  const couponDiscount = activeItems.length > 0 ? order.couponDiscount || 0 : 0;
+  const summary = calculateSummary(activeItems, couponDiscount);
   order.regularTotal = summary.regularTotal;
   order.discount = summary.discount;
+  order.couponDiscount = summary.couponDiscount;
   order.subtotal = summary.subtotal;
   order.tax = summary.tax;
   order.shippingCharge = summary.shippingCharge;

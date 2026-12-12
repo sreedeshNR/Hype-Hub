@@ -46,11 +46,11 @@ const getDashboardStats = async () => {
 
     for (const order of allOrders) {
         const isRealized =
-            !["Cancelled", "Returned"].includes(order.orderStatus) &&
+            !["Cancelled", "Returned", "Failed"].includes(order.orderStatus) &&
             (order.paymentStatus === "Paid" || order.orderStatus === "Delivered");
 
         const isPendingPayment =
-            ["Placed", "Pending", "Confirmed", "Shipped", "Out for Delivery"].includes(order.orderStatus) &&
+            ["Placed", "Confirmed", "Shipped", "Out for Delivery"].includes(order.orderStatus) &&
             order.paymentStatus === "Pending";
 
         if (isRealized) {

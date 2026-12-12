@@ -19,23 +19,29 @@
     <!-- Main Content -->
     <div class="profile-main">
 
-      <!-- Top -->
+      <!-- Profile Hero Header -->
       <div class="profile-top">
         <div class="profile-avatar">
-          <img 
-            src="<%= user.profileImage || '/images/default-avatar.svg' %>" 
-            alt="Avatar" 
+          <img
+            src="<%= user.profileImage || '/images/default-avatar.svg' %>"
+            alt="<%= user.fullName %>"
           />
         </div>
         <div class="profile-top-info">
-          <h1><%= user.fullName %></h1>
-          <p><img src="/images/icons/calender.png" alt=""> Joined <%= user.createdAt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) %></p>
+          <div class="profile-name-row">
+            <h1><%= user.fullName %></h1>
+            <span class="profile-role-badge">VERIFIED MEMBER</span>
+          </div>
+          <p class="profile-meta-line">
+            <img src="/images/icons/calender.png" alt=""/>
+            <span>@<%= user.username %> &middot; Joined <%= user.createdAt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) %></span>
+          </p>
         </div>
-        <a href="/profile/edit" class="btn-primary">EDIT PROFILE</a>
+        <a href="/profile/edit" class="btn-primary profile-edit-cta">EDIT PROFILE</a>
       </div>
 
       <% if (success) { %>
-  <div class="success-msg" id="successMsg"><%= success %></div>
+        <div class="success-msg" id="successMsg"><%= success %></div>
       <% } %>
 
       <!-- Info Cards -->
@@ -43,7 +49,10 @@
 
         <!-- Personal Information -->
         <div class="info-card">
-          <h3> <img src="/images/icons/profile.png"> Personal Information</h3>
+          <div class="info-card-header">
+            <h3><img src="/images/icons/profile.png" alt=""/> Personal Information</h3>
+            <a href="/profile/edit" class="card-action-link">Update &rarr;</a>
+          </div>
           <div class="info-grid">
             <div class="info-field">
               <label>FULL NAME</label>
@@ -52,26 +61,53 @@
             <div class="info-field">
               <label>EMAIL ADDRESS</label>
               <div class="info-value"><%= user.email %></div>
+              <% if (!user.googleId) { %>
+                <a href="/profile/change-email" class="card-action-link" style="display: inline-block; margin-top: 6px; font-size: 11px;">
+                  Change Email &rarr;
+                </a>
+              <% } %>
             </div>
             <div class="info-field">
               <label>PHONE NUMBER</label>
-              <div class="info-value"><%= user.phone || 'Not added' %></div>
+              <div class="info-value <%= user.phone ? '' : 'is-muted' %>"><%= user.phone || 'Not added yet' %></div>
             </div>
           </div>
         </div>
 
         <!-- Account Details -->
         <div class="info-card">
-          <h3> <img src="/images/icons/lock.png" alt=""> Account Details</h3>
-          <div class="account-detail">
-            <span class="detail-label">Username</span>
-            <span class="detail-value">@<%= user.username %></span>
+          <div class="info-card-header">
+            <h3><img src="/images/icons/lock.png" alt=""/> Account Details</h3>
+            <% if (!user.googleId) { %>
+              <a href="/profile/change-password" class="card-action-link">Security &rarr;</a>
+            <% } %>
           </div>
-          <div class="account-detail">
-            <span class="detail-label">Member Since</span>
-            <span class="detail-value">
-              <%= user.createdAt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) %>
-            </span>
+
+          <div class="account-details-list">
+            <div class="account-detail">
+              <span class="detail-label">Username</span>
+              <span class="detail-value">@<%= user.username %></span>
+            </div>
+            <div class="account-detail">
+              <span class="detail-label">Account Status</span>
+              <span class="detail-pill active">Active</span>
+            </div>
+            <div class="account-detail">
+              <span class="detail-label">Sign-In Method</span>
+              <span class="detail-value"><%= user.googleId ? 'Google Account' : 'Email & Password' %></span>
+            </div>
+            <div class="account-detail">
+              <span class="detail-label">Member Since</span>
+              <span class="detail-value">
+                <%= user.createdAt.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+              </span>
+            </div>
+          </div>
+
+          <div class="profile-quick-links">
+            <a href="/orders" class="quick-link-btn">My Orders</a>
+            <a href="/addresses" class="quick-link-btn">Addresses</a>
+            <a href="/wishlist" class="quick-link-btn">Wishlist</a>
           </div>
         </div>
 
@@ -80,17 +116,15 @@
   </div>
 
   <script>
-  const msg = document.getElementById("successMsg");
-  if (msg) {
-    setTimeout(() => {
-      msg.style.transition = "opacity 0.5s";
-      msg.style.opacity = "0";
-      setTimeout(() => msg.remove(), 500);
-    }, 3000);
-  }
-</script>
-
-
-<script src="/js/loader.js"></script>
+    const msg = document.getElementById("successMsg");
+    if (msg) {
+      setTimeout(() => {
+        msg.style.transition = "opacity 0.5s";
+        msg.style.opacity = "0";
+        setTimeout(() => msg.remove(), 500);
+      }, 3000);
+    }
+  </script>
+  <script src="/js/loader.js"></script>
 </body>
 </html>

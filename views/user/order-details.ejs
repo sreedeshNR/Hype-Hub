@@ -272,6 +272,16 @@
         <div class="header-actions">
           <a href="/orders/<%= order.orderId %>/invoice" class="btn-secondary-outline">Download Invoice (PDF)</a>
 
+          <%
+            const isOnlineUnpaid = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) &&
+              ['Pending', 'Failed'].includes(order.paymentStatus) &&
+              order.orderStatus !== 'Cancelled';
+          %>
+
+          <% if (isOnlineUnpaid) { %>
+            <a href="/payment-failure/<%= order.orderId %>" class="btn-primary">Retry Payment</a>
+          <% } %>
+
           <% if (canCancelOrder) { %>
             <button
               type="button"
@@ -313,7 +323,7 @@
               <div class="item-info">
                 <h4><%= item.productName %></h4>
                 <p>Size: UK <%= item.size %> <% if (item.color) { %>&middot; <%= item.color %><% } %></p>
-                <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %></p>
+                <p>Qty: <%= item.quantity %> &times; ₹<%= item.price %> <% if (item.taxRate !== undefined) { %>&middot; Tax (<%= item.taxRate %>%): ₹<%= item.taxAmount || 0 %><% } %></p>
 
                 <% if (item.cancellationReason) { %>
                   <div class="item-reason">Cancel Reason: <%= item.cancellationReason %></div>
@@ -367,6 +377,12 @@
               <span>Payment Status</span>
               <span><%= order.paymentStatus %></span>
             </div>
+            <% if (order.gatewayPaymentId) { %>
+              <div class="price-line">
+                <span>Transaction ID</span>
+                <span style="font-size: 12px; color: #ddd;"><%= order.gatewayPaymentId %></span>
+              </div>
+            <% } %>
             <div class="price-line">
               <span>Original Price (MRP)</span>
               <span>₹<%= order.regularTotal %></span>
@@ -379,8 +395,14 @@
               <span>Subtotal</span>
               <span>₹<%= order.subtotal %></span>
             </div>
+            <% if (order.couponDiscount > 0) { %>
+              <div class="price-line">
+                <span>Coupon (<%= order.couponCode || 'APPLIED' %>)</span>
+                <span style="color: #44cc44;">-₹<%= order.couponDiscount %></span>
+              </div>
+            <% } %>
             <div class="price-line">
-              <span>Tax (GST 5%)</span>
+              <span>Total Tax</span>
               <span>₹<%= order.tax %></span>
             </div>
             <div class="price-line">

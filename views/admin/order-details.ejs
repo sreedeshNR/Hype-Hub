@@ -121,6 +121,7 @@
                   Size: UK <%= item.size %>
                   <% if (item.color) { %> &middot; <%= item.color %><% } %>
                   &middot; Qty: <%= item.quantity %> &times; ₹<%= item.price %>
+                  <% if (item.taxRate !== undefined) { %> &middot; Tax (<%= item.taxRate %>%): ₹<%= item.taxAmount || 0 %><% } %>
                 </div>
                 <% if (item.cancellationReason) { %>
                   <div style="font-size: 11px; color: #ff6b6b; margin-top: 4px;">
@@ -148,6 +149,7 @@
             <h3>CHANGE ORDER STATUS</h3>
             <%
               const hasPendingReturn = order.orderStatus === 'Return Requested' || (order.items && order.items.some(i => i.status === 'Return Requested'));
+              const isOnlineUnpaid = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) && order.paymentStatus !== 'Paid';
               const nextMap = {
                 Placed: ['Pending', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
                 Pending: ['Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
@@ -155,7 +157,7 @@
                 Shipped: ['Out for Delivery', 'Delivered', 'Cancelled'],
                 'Out for Delivery': ['Delivered', 'Cancelled']
               };
-              const nextOptions = nextMap[order.orderStatus] || [];
+              const nextOptions = isOnlineUnpaid ? (order.orderStatus === 'Cancelled' ? [] : ['Cancelled']) : (nextMap[order.orderStatus] || []);
             %>
             <% if (hasPendingReturn) { %>
               <p style="color: #ffc107; font-size: 13px; margin: 0 0 12px 0;">
@@ -219,8 +221,14 @@
               <span>Subtotal</span>
               <span>₹<%= order.subtotal %></span>
             </div>
+            <% if (order.couponDiscount > 0) { %>
+              <div class="info-line">
+                <span>Coupon (<%= order.couponCode || 'APPLIED' %>)</span>
+                <span style="color: #44cc44;">-₹<%= order.couponDiscount %></span>
+              </div>
+            <% } %>
             <div class="info-line">
-              <span>Tax (GST 5%)</span>
+              <span>Total Tax</span>
               <span>₹<%= order.tax %></span>
             </div>
             <div class="info-line">

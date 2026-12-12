@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <link rel="stylesheet" href="/css/landing.css"/>
+  <link rel="stylesheet" href="/css/info-pages.css"/>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <main class="info-main">
+    <section class="info-hero">
+      <span class="info-badge">ABOUT HYPEHUB</span>
+      <h1>Authentic Sneakers, <span>Made Simple.</span></h1>
+      <p>
+        HypeHub is an online sneaker and streetwear store built for shoppers who want genuine products, clear pricing, and dependable delivery without guesswork.
+      </p>
+      <div class="info-actions">
+        <a href="/shop" class="btn-primary-solid">Browse Sneakers</a>
+        <a href="/contact" class="btn-outline-light">Contact Support</a>
+      </div>
+    </section>
+
+    <section class="values-section" aria-label="Why shop with HypeHub">
+      <h2>Why Shop With Us</h2>
+      <div class="values-grid">
+        <article class="value-card">
+          <h3>100% Authentic Pairs</h3>
+          <p>Every sneaker is sourced responsibly and inspected for quality and authenticity before it ships to your address.</p>
+        </article>
+        <article class="value-card">
+          <h3>Clear Pricing & Taxes</h3>
+          <p>No hidden charges at checkout. Product prices, discounts, shipping, and applicable taxes are shown clearly before you order.</p>
+        </article>
+        <article class="value-card">
+          <h3>Easy Cancellations & Returns</h3>
+          <p>Changed your mind before shipping or received the wrong size? Manage cancellations and returns directly from My Orders.</p>
+        </article>
+        <article class="value-card">
+          <h3>Helpful Support</h3>
+          <p>Need help with sizing, an order update, or an invoice? Our customer support team is easy to reach via Contact Us.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="story-card">
+      <h2>Our Story</h2>
+      <p>
+        Started with a love for everyday footwear and classic sneaker culture, HypeHub makes it simple for both casual buyers and collectors to discover, compare, and order the pairs they want.
+      </p>
+      <p>
+        From browsing verified sizes to tracking your package and downloading your PDF invoice, every step is designed to stay fast, transparent, and user-friendly.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <h3>HypeHub</h3>
+        <p>Your trusted online store for authentic sneakers, streetwear, and everyday footwear.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>SHOP</h4>
+          <a href="/shop">All Sneakers</a>
+          <a href="/shop?sort=newest">New Arrivals</a>
+        </div>
+        <div class="footer-col">
+          <h4>SUPPORT</h4>
+          <a href="/about">About Us</a>
+          <a href="/contact">Contact Us</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© <%= new Date().getFullYear() %> HypeHub Store. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/js/loader.js"></script>
+</body>
+</html>

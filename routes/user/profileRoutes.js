@@ -17,6 +17,7 @@ const uploadMiddleware = (req,res,next)=>{
 router.get("/profile", isLogin, checkBlocked, profileController.getProfile);
 router.get("/profile/edit", isLogin, checkBlocked, profileController.getEditProfile);
 router.post("/profile/edit", isLogin, checkBlocked, uploadMiddleware, profileController.postEditProfile);
+router.post("/profile/avatar", isLogin, checkBlocked, uploadMiddleware, profileController.uploadProfileAvatar);
 router.get("/profile/change-password", isLogin, checkBlocked, profileController.getChangePassword);
 router.post("/profile/change-password", isLogin, checkBlocked, profileController.postChangePassword);
 

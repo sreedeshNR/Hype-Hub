@@ -23,10 +23,12 @@ const checkBlocked = async (req, res, next) => {
       // Clear user session
       req.session.user = null;
       req.session.blockedMessage = "Your account has been blocked by admin. Contact support.";
-      if (req.xhr || req.headers.accept?.includes('application/json') || req.is('json')) {
-        return res.status(403).json({ success: false, redirect: '/login', message: 'Your account has been blocked by admin.' });
-      }
-      return res.redirect("/login");
+      return req.session.save(() => {
+        if (req.xhr || req.headers.accept?.includes('application/json') || req.is('json')) {
+          return res.status(403).json({ success: false, redirect: '/login', message: 'Your account has been blocked by admin.' });
+        }
+        return res.redirect("/login");
+      });
     }
 
     next();

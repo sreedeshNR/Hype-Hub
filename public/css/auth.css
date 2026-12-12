@@ -20,12 +20,15 @@ body {
 .auth-left {
   flex: 1;
   background-color: #111111;
-  background-image: url('/images/auth-bg.jpg');
+  background-image:
+    linear-gradient(to top, rgba(10, 10, 12, 0.92) 0%, rgba(10, 10, 12, 0.5) 55%, rgba(10, 10, 12, 0.3) 100%),
+    url('/images/auth-bg.jpg');
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
   display: flex;
   align-items: flex-end;
-  padding: 40px;
+  padding: 48px;
 }
 
 .auth-left-content {

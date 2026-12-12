@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/navbar.css"/>
+  <link rel="stylesheet" href="/css/landing.css"/>
+  <link rel="stylesheet" href="/css/info-pages.css"/>
+</head>
+<body>
+
+  <%- include('partials/navbar') %>
+
+  <main class="info-main">
+    <section class="info-hero">
+      <span class="info-badge">GET IN TOUCH</span>
+      <h1>We're Here to <span>Help.</span></h1>
+      <p>
+        Have a question about an order, sneaker sizing, shipping, or returns? Send us a message and our team will get back to you within 24 hours.
+      </p>
+    </section>
+
+    <div class="contact-grid">
+      <aside class="contact-card">
+        <h2>Store Information</h2>
+
+        <div class="contact-detail-item">
+          <span class="contact-label">SUPPORT EMAIL</span>
+          <div class="contact-value">support@hypehub.com</div>
+        </div>
+
+        <div class="contact-detail-item">
+          <span class="contact-label">PHONE</span>
+          <div class="contact-value">+91 98765 43210</div>
+        </div>
+
+        <div class="contact-detail-item">
+          <span class="contact-label">SUPPORT HOURS</span>
+          <div class="contact-value">Monday – Saturday, 9:00 AM – 7:00 PM IST</div>
+        </div>
+
+        <div class="contact-detail-item">
+          <span class="contact-label">STORE ADDRESS</span>
+          <div class="contact-value">HypeHub Footwear Studio, Indiranagar, Bengaluru 560038</div>
+        </div>
+      </aside>
+
+      <section class="contact-form-card" aria-labelledby="contact-form-heading">
+        <h2 id="contact-form-heading">Send Us a Message</h2>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+          <div class="alert-success" role="status">✓ <%= success %></div>
+        <% } %>
+
+        <form action="/contact" method="POST" id="contactForm" aria-labelledby="contact-form-heading" novalidate>
+          <div class="field-group">
+            <label for="fullName">Your Name <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="fullName"
+              name="fullName"
+              autocomplete="name"
+              placeholder="Enter your full name"
+              required
+              minlength="2"
+              value="<%= typeof formData !== 'undefined' && formData.fullName ? formData.fullName : (user ? user.fullName : '') %>"
+            />
+            <% if (typeof errors !== 'undefined' && errors.fullName) { %>
+              <span class="field-error-text" role="alert"><%= errors.fullName %></span>
+            <% } %>
+          </div>
+
+          <div class="field-group">
+            <label for="email">Email Address <span aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="you@example.com"
+              required
+              value="<%= typeof formData !== 'undefined' && formData.email ? formData.email : (user ? user.email : '') %>"
+            />
+            <% if (typeof errors !== 'undefined' && errors.email) { %>
+              <span class="field-error-text" role="alert"><%= errors.email %></span>
+            <% } %>
+          </div>
+
+          <div class="field-group">
+            <label for="subject">Subject <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="subject"
+              name="subject"
+              placeholder="e.g. Question about order HYP-..."
+              required
+              minlength="3"
+              value="<%= typeof formData !== 'undefined' && formData.subject ? formData.subject : '' %>"
+            />
+            <% if (typeof errors !== 'undefined' && errors.subject) { %>
+              <span class="field-error-text" role="alert"><%= errors.subject %></span>
+            <% } %>
+          </div>
+
+          <div class="field-group">
+            <label for="message">Message <span aria-hidden="true">*</span></label>
+            <textarea
+              id="message"
+              name="message"
+              placeholder="Tell us how we can help..."
+              required
+              minlength="10"
+            ><%= typeof formData !== 'undefined' && formData.message ? formData.message : '' %></textarea>
+            <% if (typeof errors !== 'undefined' && errors.message) { %>
+              <span class="field-error-text" role="alert"><%= errors.message %></span>
+            <% } %>
+          </div>
+
+          <button type="submit" class="btn-primary-solid">Send Message</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <h3>HypeHub</h3>
+        <p>Your trusted online store for authentic sneakers, streetwear, and everyday footwear.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>SHOP</h4>
+          <a href="/shop">All Sneakers</a>
+          <a href="/shop?sort=newest">New Arrivals</a>
+        </div>
+        <div class="footer-col">
+          <h4>SUPPORT</h4>
+          <a href="/about">About Us</a>
+          <a href="/contact">Contact Us</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© <%= new Date().getFullYear() %> HypeHub Store. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/js/loader.js"></script>
+</body>
+</html>
