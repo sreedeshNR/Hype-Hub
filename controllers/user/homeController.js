@@ -3,15 +3,19 @@ const wishlistService = require("../../services/user/wishlistService");
 
 const getLandingPage = async (req, res, next) => {
   try {
-    const products = await productService.getFeaturedProducts(6);
-    const wishlistIds = req.session.user
-      ? await wishlistService.getWishlistProductIds(req.session.user._id)
-      : [];
+    const [products, categories, wishlistIds] = await Promise.all([
+      productService.getFeaturedProducts(6),
+      productService.getHomeCategories(4),
+      req.session.user
+        ? wishlistService.getWishlistProductIds(req.session.user._id)
+        : Promise.resolve([]),
+    ]);
 
     res.status(200).render("user/landing", {
       title: "HypeHub - Authentic Sneakers & Streetwear",
       user: req.session.user || null,
       products,
+      categories,
       wishlistIds,
     });
   } catch (error) {
@@ -21,15 +25,19 @@ const getLandingPage = async (req, res, next) => {
 
 const getHomePage = async (req, res, next) => {
   try {
-    const products = await productService.getFeaturedProducts(6);
-    const wishlistIds = req.session.user
-      ? await wishlistService.getWishlistProductIds(req.session.user._id)
-      : [];
+    const [products, categories, wishlistIds] = await Promise.all([
+      productService.getFeaturedProducts(6),
+      productService.getHomeCategories(4),
+      req.session.user
+        ? wishlistService.getWishlistProductIds(req.session.user._id)
+        : Promise.resolve([]),
+    ]);
 
     res.status(200).render("user/home", {
       title: "Home - HypeHub",
       user: req.session.user,
       products,
+      categories,
       wishlistIds,
     });
   } catch (error) {

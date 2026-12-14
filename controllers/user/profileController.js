@@ -1,17 +1,21 @@
 const { validateEditProfile, validateChangePassword } = require("../../utils/validate");
 const profileService = require("../../services/user/profileService")
+const referralService = require("../../services/user/referralService")
 
 
 // GET /profile
 const getProfile = async (req, res, next) => {
   try {
-    const user = await profileService.getUserById(req.session.user._id);
+    const user = await referralService.ensureUserReferralFields(req.session.user._id);
     const success = req.session.success || null;
     req.session.success = null;
+
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
 
     res.status(200).render("user/profile/profile", {
       title: "My Profile",
       user,
+      referralLink: user?.referralToken ? `${baseUrl}/register?ref=${user.referralToken}` : "",
       success,
     });
   } catch (error) {

@@ -5,7 +5,6 @@ const couponSchema = new mongoose.Schema(
     code: {
       type: String,
       required: true,
-      unique: true,
       uppercase: true,
       trim: true,
     },
@@ -59,12 +58,21 @@ const couponSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    newUserOnly: {
+      type: Boolean,
+      default: false,
+    },
     isDeleted: {
       type: Boolean,
       default: false,
     },
   },
   { timestamps: true }
+);
+
+couponSchema.index(
+  { code: 1 },
+  { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
 module.exports = mongoose.model("Coupon", couponSchema);

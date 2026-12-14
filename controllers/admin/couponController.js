@@ -39,6 +39,7 @@ const createCoupon = async (req, res, next) => {
       minPurchase,
       expiryDate,
       usageLimit,
+      newUserOnly,
     } = req.body;
 
     const errors = validateCoupon({
@@ -82,6 +83,7 @@ const createCoupon = async (req, res, next) => {
       minPurchase: Number(minPurchase || 0),
       expiryDate: new Date(expiryDate + "T23:59:59"),
       usageLimit: Number(usageLimit || 0),
+      newUserOnly: newUserOnly === "true" || newUserOnly === "on" || newUserOnly === true,
     });
 
     req.session.adminSuccess = `Coupon ${cleanCode} created successfully.`;
@@ -129,14 +131,14 @@ const deleteCoupon = async (req, res, next) => {
       return req.session.save(() => res.redirect("/admin/coupons"));
     }
 
-    const coupon = await Coupon.findByIdAndUpdate(
-      id,
-      { isDeleted: true, isActive: false },
-      { new: true }
-    );
-
+    const coupon = await Coupon.findOne({ _id: id, isDeleted: false });
     if (coupon) {
-      req.session.adminSuccess = `Coupon ${coupon.code} deleted.`;
+      const originalCode = coupon.code;
+      coupon.code = `${originalCode}_DEL_${Date.now()}`;
+      coupon.isDeleted = true;
+      coupon.isActive = false;
+      await coupon.save();
+      req.session.adminSuccess = `Coupon ${originalCode} deleted.`;
     }
     req.session.save((err) => {
       if (err) return next(err);

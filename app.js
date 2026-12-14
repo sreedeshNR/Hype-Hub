@@ -35,12 +35,15 @@ const productRoutes = require("./routes/admin/productRoutes")
 const adminOrderRoutes = require("./routes/admin/orderRoutes")
 const inventoryRoutes = require("./routes/admin/inventoryRoutes")
 const adminCouponRoutes = require("./routes/admin/couponRoutes")
+const adminOfferRoutes = require("./routes/admin/offerRoutes")
+const adminReportRoutes = require("./routes/admin/reportRoutes")
 const userProductRoutes = require("./routes/user/productRoutes")
 const cartRoutes = require("./routes/user/cartRoutes")
 const wishlistRoutes = require("./routes/user/wishlistRoutes")
 const checkoutRoutes = require("./routes/user/checkoutRoutes")
 const orderRoutes = require("./routes/user/orderRoutes")
 const userCouponRoutes = require("./routes/user/couponRoutes")
+const walletRoutes = require("./routes/user/walletRoutes")
 
 const errorHandler = require("./middlewares/errorMiddleware");
 
@@ -59,6 +62,8 @@ app.use("/", productRoutes);
 app.use("/", adminOrderRoutes);
 app.use("/", inventoryRoutes);
 app.use("/", adminCouponRoutes);
+app.use("/", adminOfferRoutes);
+app.use("/", adminReportRoutes);
 
 app.use("/", userProductRoutes)
 app.use("/", cartRoutes);
@@ -66,6 +71,7 @@ app.use("/", wishlistRoutes);
 app.use("/", checkoutRoutes);
 app.use("/", orderRoutes);
 app.use("/", userCouponRoutes);
+app.use("/", walletRoutes);
 
 app.use(errorHandler)
 

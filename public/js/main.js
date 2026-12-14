@@ -190,16 +190,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 document.addEventListener("DOMContentLoaded", () => {
-
   const messages = document.querySelectorAll(
-    ".success-msg, .error-msg, .field-error:not(#sizeError):not(#imageError):not(#brandImageError):not(#categoryImageError)"
+    ".success-msg, .error-msg, .alert-success, .field-error:not(#sizeError):not(#imageError):not(#brandImageError):not(#categoryImageError)"
   );
 
   messages.forEach((msg) => {
+    if (msg.closest(".cart-item") || ["cart-error", "checkoutError"].includes(msg.id)) {
+      return;
+    }
+
     if (!msg.textContent || !msg.textContent.trim()) {
       msg.remove();
       return;
     }
+
+    if (msg.dataset.autoHideBound) return;
+    msg.dataset.autoHideBound = "1";
 
     setTimeout(() => {
       msg.style.transition = "opacity 0.5s";
@@ -210,7 +216,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 500);
     }, 4000);
   });
-
 });
 
 
@@ -515,15 +520,12 @@ function clearErrors() {
 
 
 document.addEventListener("DOMContentLoaded", () => {
+  const loginForm = document.getElementById("loginForm");
+  if (!loginForm) return;
 
   setTimeout(() => {
-
-    const emailField =
-      document.getElementById("email");
-
-    const passwordField =
-      document.getElementById("password");
-
+    const emailField = loginForm.querySelector("#email");
+    const passwordField = loginForm.querySelector("#password");
 
     if (emailField && emailField.value) {
       emailField.value = "";
@@ -532,9 +534,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (passwordField && passwordField.value) {
       passwordField.value = "";
     }
-
   }, 100);
-
 });
 
 

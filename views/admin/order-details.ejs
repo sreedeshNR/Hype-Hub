@@ -149,7 +149,7 @@
             <h3>CHANGE ORDER STATUS</h3>
             <%
               const hasPendingReturn = order.orderStatus === 'Return Requested' || (order.items && order.items.some(i => i.status === 'Return Requested'));
-              const isOnlineUnpaid = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) && order.paymentStatus !== 'Paid';
+              const isOnlineUnpaid = ['RAZORPAY', 'ONLINE'].includes(order.paymentMethod) && order.paymentStatus !== 'Paid';
               const nextMap = {
                 Placed: ['Pending', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
                 Pending: ['Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],

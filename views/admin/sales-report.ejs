@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sales Report - HypeHub Admin</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .report-toolbar {
+      background: #1a1a1a;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .filter-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .filter-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #999;
+      margin-bottom: 6px;
+      letter-spacing: 0.6px;
+    }
+    .filter-field select,
+    .filter-field input {
+      padding: 10px 12px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+    }
+    .download-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-download {
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-pdf {
+      background: #ff6b35;
+      color: #ffffff;
+    }
+    .btn-pdf:hover { background: #e55a25; }
+    .btn-excel {
+      background: #1f4e28;
+      color: #6ee787;
+      border: 1px solid #2e7d32;
+    }
+    .btn-excel:hover { background: #266031; }
+    .btn-ledger {
+      background: transparent;
+      color: #ddd;
+      border: 1px solid #444;
+    }
+    .btn-ledger:hover { border-color: #ff6b35; color: #ff6b35; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-box {
+      background: #14141c;
+      border: 1px solid #242432;
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: #888;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .kpi-val.accent { color: #ff6b35; }
+    .kpi-val.green { color: #44cc44; }
+  </style>
+</head>
+<body>
+
+  <div class="admin-container">
+    <%- include('partials/sidebar') %>
+
+    <div class="admin-main">
+      <div class="breadcrumb">
+        <span>Sales Report</span>
+      </div>
+
+      <h2 class="page-title">Sales Report</h2>
+      <p class="page-subtitle">
+        Showing sales from <strong><%= report.startDate %></strong> to <strong><%= report.endDate %></strong>.
+      </p>
+
+      <% if (report.rangeError) { %>
+        <div class="error-msg"><%= report.rangeError %></div>
+      <% } %>
+
+      <div class="report-toolbar">
+        <form action="/admin/sales-report" method="GET" class="filter-form">
+          <div class="filter-field">
+            <label for="filter">PERIOD</label>
+            <select id="filter" name="filter" onchange="toggleCustomDates()">
+              <option value="daily" <%= report.filter === 'daily' ? 'selected' : '' %>>Daily (Today)</option>
+              <option value="weekly" <%= report.filter === 'weekly' ? 'selected' : '' %>>Weekly (Last 7 Days)</option>
+              <option value="monthly" <%= report.filter === 'monthly' ? 'selected' : '' %>>Monthly (This Month)</option>
+              <option value="yearly" <%= report.filter === 'yearly' ? 'selected' : '' %>>Yearly (This Year)</option>
+              <option value="custom" <%= report.filter === 'custom' ? 'selected' : '' %>>Custom Date Range</option>
+            </select>
+          </div>
+
+          <div class="filter-field custom-date-field" style="<%= report.filter === 'custom' ? '' : 'display:none;' %>">
+            <label for="startDate">FROM DATE</label>
+            <input type="date" id="startDate" name="startDate" value="<%= report.startDate %>"/>
+          </div>
+
+          <div class="filter-field custom-date-field" style="<%= report.filter === 'custom' ? '' : 'display:none;' %>">
+            <label for="endDate">TO DATE</label>
+            <input type="date" id="endDate" name="endDate" value="<%= report.endDate %>"/>
+          </div>
+
+          <button type="submit" class="btn-primary">Apply Filter</button>
+        </form>
+
+        <%
+          const dlParams = `filter=${encodeURIComponent(report.filter)}&startDate=${encodeURIComponent(report.startDate)}&endDate=${encodeURIComponent(report.endDate)}`;
+        %>
+        <div class="download-actions">
+          <a href="/admin/sales-report/download/pdf?<%= dlParams %>" class="btn-download btn-pdf">Download PDF</a>
+          <a href="/admin/sales-report/download/excel?<%= dlParams %>" class="btn-download btn-excel">Download Excel (.xlsx)</a>
+          <a href="/admin/ledger/download" class="btn-download btn-ledger">Ledger Book PDF</a>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Overall Sales Count</div>
+          <div class="kpi-val"><%= report.summary.overallSalesCount %></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Gross Order Amount (MRP)</div>
+          <div class="kpi-val">₹<%= report.summary.grossOrderAmount %></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Product Discounts</div>
+          <div class="kpi-val green">-₹<%= report.summary.productDiscountTotal %></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Coupon Deductions</div>
+          <div class="kpi-val green">-₹<%= report.summary.couponDeductionTotal %></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Net Sales Revenue</div>
+          <div class="kpi-val accent">₹<%= report.summary.netRevenue %></div>
+        </div>
+      </div>
+
+      <!-- Orders Breakdown Table -->
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ORDER ID</th>
+              <th>DATE</th>
+              <th>CUSTOMER</th>
+              <th>PAYMENT</th>
+              <th>GROSS AMOUNT</th>
+              <th>DISCOUNTS</th>
+              <th>COUPON</th>
+              <th>FINAL AMOUNT</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!report.orders || report.orders.length === 0) { %>
+              <tr>
+                <td colspan="8" class="empty-row">No orders found in this date range.</td>
+              </tr>
+            <% } else { %>
+              <% report.orders.forEach(order => { %>
+                <tr>
+                  <td>
+                    <a href="/admin/orders/<%= order.orderId %>" style="color: #ff6b35; font-weight: 700; text-decoration: none;">
+                      <%= order.orderId %>
+                    </a>
+                  </td>
+                  <td style="font-size: 12px; color: #aaa;">
+                    <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                  </td>
+                  <td><%= order.userId ? order.userId.fullName : (order.shippingAddress ? order.shippingAddress.fullName : 'Customer') %></td>
+                  <td><%= order.paymentMethod %> (<%= order.paymentStatus %>)</td>
+                  <td>₹<%= order.regularTotal || 0 %></td>
+                  <td style="color: #44cc44;">-₹<%= order.discount || 0 %></td>
+                  <td>
+                    <% if (order.couponDiscount > 0) { %>
+                      <span style="color: #44cc44;">-₹<%= order.couponDiscount %></span>
+                      <br><span style="font-size: 10px; color: #888;"><%= order.couponCode %></span>
+                    <% } else { %>
+                      ₹0
+                    <% } %>
+                  </td>
+                  <td style="color: #ff6b35; font-weight: 800;">₹<%= order.finalAmount %></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleCustomDates() {
+      const val = document.getElementById('filter').value;
+      document.querySelectorAll('.custom-date-field').forEach(el => {
+        el.style.display = val === 'custom' ? 'block' : 'none';
+      });
+    }
+  </script>
+  <script src="/js/loader.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

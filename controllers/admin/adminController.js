@@ -6,7 +6,8 @@ const User = require("../../models/User");
 
 const getDashboard = async (req, res, next) => {
   try {
-    const stats = await adminService.getDashboardStats();
+    const chartFilter = req.query.chartFilter || "monthly";
+    const stats = await adminService.getDashboardStats(chartFilter);
 
     res.render("admin/dashboard", {
       title: "Dashboard",
@@ -16,6 +17,16 @@ const getDashboard = async (req, res, next) => {
       layout: false,
     });
 
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getDashboardChart = async (req, res, next) => {
+  try {
+    const filter = req.query.filter || "monthly";
+    const chartData = await adminService.getSalesChartData(filter);
+    return res.status(200).json({ success: true, ...chartData });
   } catch (error) {
     next(error);
   }
@@ -85,6 +96,7 @@ const unblockUser = async (req, res, next) => {
 
 module.exports = {
   getDashboard,
+  getDashboardChart,
   getUsers,
   blockUser,
   unblockUser,

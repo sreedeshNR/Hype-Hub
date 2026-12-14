@@ -146,12 +146,12 @@
           <div class="meta-value"><%= order.orderId %></div>
         </div>
         <div>
-          <div class="meta-label">Payment Gateway</div>
-          <div class="meta-value"><%= order.paymentMethod %> (<%= order.paymentStatus %>)</div>
+          <div class="meta-label">Payment Method</div>
+          <div class="meta-value"><%= order.paymentMethod === 'WALLET' ? 'HypeHub Wallet' : order.paymentMethod %> (<%= order.paymentStatus %>)</div>
         </div>
         <div>
           <div class="meta-label">Transaction Reference</div>
-          <div class="meta-value"><%= order.gatewayPaymentId || order.gatewayOrderId || 'Confirmed' %></div>
+          <div class="meta-value"><%= order.paymentMethod === 'WALLET' ? 'Wallet Debit' : (order.gatewayPaymentId || order.gatewayOrderId || 'Confirmed') %></div>
         </div>
         <div>
           <div class="meta-label">Amount Paid</div>

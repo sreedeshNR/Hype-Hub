@@ -59,6 +59,11 @@
                         <% const discount = Math.round(((variant.regularPrice - variant.salePrice) / variant.regularPrice) * 100); %>
                         <span class="discount-badge"><%= discount %>% OFF</span>
                     <% } %>
+                    <% if (variant.appliedOffer) { %>
+                        <span class="discount-badge" style="background: rgba(255,107,53,0.16); color: #ff6b35; border: 1px solid rgba(255,107,53,0.4);">
+                            <%= variant.appliedOffer.offerType === 'CATEGORY' ? 'Category Offer' : 'Product Offer' %>: <%= variant.appliedOffer.title %>
+                        </span>
+                    <% } %>
                 </div>
 
                 <!-- Stock Information -->

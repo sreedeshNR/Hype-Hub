@@ -155,21 +155,10 @@
         </div>
       <% } %>
 
-      <div class="retry-gateway-row">
-        <label class="gateway-pill">
-          <input type="radio" name="retryGateway" value="RAZORPAY" <%= order.paymentMethod !== 'PAYPAL' ? 'checked' : '' %> />
-          Retry with Razorpay
-        </label>
-        <label class="gateway-pill">
-          <input type="radio" name="retryGateway" value="PAYPAL" <%= order.paymentMethod === 'PAYPAL' ? 'checked' : '' %> />
-          Retry with PayPal
-        </label>
-      </div>
-
       <div id="retryError" class="inline-err" role="alert"></div>
 
       <div class="action-buttons">
-        <button type="button" id="retryBtn" class="btn-retry" onclick="retryOrderPayment()">RETRY PAYMENT</button>
+        <button type="button" id="retryBtn" class="btn-retry" onclick="retryOrderPayment()">RETRY PAYMENT WITH RAZORPAY</button>
         <a href="/orders/<%= order.orderId %>" class="btn-secondary-action">VIEW ORDER DETAILS</a>
         <a href="/checkout" class="btn-secondary-action">BACK TO CHECKOUT</a>
         <a href="/shop" class="btn-secondary-action">CONTINUE SHOPPING</a>
@@ -182,23 +171,21 @@
     async function retryOrderPayment() {
       const btn = document.getElementById('retryBtn');
       const errEl = document.getElementById('retryError');
-      const gatewayInput = document.querySelector('input[name="retryGateway"]:checked');
-      const paymentMethod = gatewayInput ? gatewayInput.value : '<%= order.paymentMethod || "RAZORPAY" %>';
 
       errEl.textContent = '';
       btn.disabled = true;
-      btn.textContent = 'PREPARING PAYMENT...';
+      btn.textContent = 'PREPARING RAZORPAY...';
 
       try {
         const result = await window.HypeHubPayments.postJson('/payment/retry/<%= order.orderId %>', {
-          paymentMethod,
+          paymentMethod: 'RAZORPAY',
         });
         if (!result) return;
 
         if (!result.ok || !result.data.success) {
           errEl.textContent = result.data?.message || 'Could not retry payment.';
           btn.disabled = false;
-          btn.textContent = 'RETRY PAYMENT';
+          btn.textContent = 'RETRY PAYMENT WITH RAZORPAY';
           return;
         }
 
@@ -210,17 +197,17 @@
           onError: (msg) => {
             errEl.textContent = msg;
             btn.disabled = false;
-            btn.textContent = 'RETRY PAYMENT';
+            btn.textContent = 'RETRY PAYMENT WITH RAZORPAY';
           },
         });
 
         btn.disabled = false;
-        btn.textContent = 'RETRY PAYMENT';
+        btn.textContent = 'RETRY PAYMENT WITH RAZORPAY';
       } catch (err) {
         console.error('Retry error:', err);
         errEl.textContent = 'Something went wrong while retrying payment.';
         btn.disabled = false;
-        btn.textContent = 'RETRY PAYMENT';
+        btn.textContent = 'RETRY PAYMENT WITH RAZORPAY';
       }
     }
   </script>

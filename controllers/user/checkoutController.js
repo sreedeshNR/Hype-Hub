@@ -1,6 +1,7 @@
 const checkoutService = require("../../services/user/checkoutService");
 const addressService = require("../../services/user/addressService");
 const couponService = require("../../services/user/couponService");
+const walletService = require("../../services/user/walletService");
 
 const getCheckoutPage = async (req, res, next) => {
   try {
@@ -11,25 +12,27 @@ const getCheckoutPage = async (req, res, next) => {
     if (checkoutData.isEmpty || checkoutData.items.length === 0) {
       req.session.appliedCouponCode = null;
       req.flash("error", "Your cart is empty. Add items before checking out.");
-      return res.redirect("/cart");
+      return req.session.save(() => res.redirect("/cart"));
     }
 
     if (checkoutData.hasUnavailable) {
+      req.session.appliedCouponCode = null;
       req.flash(
         "error",
         checkoutData.unavailableReason ||
           "Please remove or update unavailable items before checkout."
       );
-      return res.redirect("/cart");
+      return req.session.save(() => res.redirect("/cart"));
     }
 
     if (sessionCouponCode && checkoutData.couponError) {
       req.session.appliedCouponCode = null;
     }
 
-    const [addresses, availableCoupons] = await Promise.all([
+    const [addresses, availableCoupons, walletData] = await Promise.all([
       addressService.getAllAddresses(userId),
       couponService.getAvailableCouponsForUser(userId, checkoutData.summary.subtotal),
+      walletService.getWalletDetails(userId),
     ]);
 
     const defaultAddress =
@@ -49,6 +52,7 @@ const getCheckoutPage = async (req, res, next) => {
         appliedCoupon: checkoutData.appliedCoupon,
         couponError: checkoutData.couponError,
         availableCoupons,
+        walletBalance: walletData.balance,
         addresses,
         defaultAddressId: defaultAddress ? defaultAddress._id.toString() : "",
         success,
@@ -64,10 +68,18 @@ const applyCoupon = async (req, res) => {
     const userId = req.session.user._id;
 
     if (req.session.appliedCouponCode) {
-      return res.status(400).json({
-        success: false,
-        message: `Coupon "${req.session.appliedCouponCode}" is already applied. Remove it before applying another coupon.`,
-      });
+      const existingCheck = await checkoutService.getCheckoutData(
+        userId,
+        req.session.appliedCouponCode
+      );
+      if (!existingCheck.couponError && existingCheck.appliedCoupon) {
+        return res.status(400).json({
+          success: false,
+          message: `Coupon "${req.session.appliedCouponCode}" is already applied. Remove it before applying another coupon.`,
+        });
+      }
+      // Clear stale/invalid session coupon automatically so it never gets stuck
+      req.session.appliedCouponCode = null;
     }
 
     const rawCode = req.body.couponCode;
@@ -130,10 +142,13 @@ const removeCoupon = async (req, res) => {
       });
     });
   } catch (error) {
-    return res.status(error.status || 400).json({
-      success: false,
-      message: error.message || "Could not remove coupon.",
-    });
+    req.session.appliedCouponCode = null;
+    return req.session.save(() =>
+      res.status(error.status || 400).json({
+        success: false,
+        message: error.message || "Could not remove coupon.",
+      })
+    );
   }
 };
 
@@ -151,6 +166,11 @@ const placeOrder = async (req, res, next) => {
 
     req.session.appliedCouponCode = null;
 
+    const redirectUrl =
+      order.paymentMethod === "WALLET"
+        ? `/payment-success/${order.orderId}`
+        : `/order-success/${order.orderId}`;
+
     const isAjax =
       req.xhr || req.headers.accept?.includes("application/json") || req.is("json");
     req.session.save((err) => {
@@ -160,10 +180,10 @@ const placeOrder = async (req, res, next) => {
           success: true,
           message: "Order placed successfully!",
           orderId: order.orderId,
-          redirectUrl: `/order-success/${order.orderId}`,
+          redirectUrl,
         });
       }
-      return res.redirect(`/order-success/${order.orderId}`);
+      return res.redirect(redirectUrl);
     });
   } catch (error) {
     const isAjax =

@@ -1,4 +1,13 @@
 const Coupon = require("../../models/Coupon");
+const Order = require("../../models/Order");
+
+const isNewUser = async (userId) => {
+  const priorOrderCount = await Order.countDocuments({
+    userId,
+    orderStatus: { $nin: ["Failed", "Pending"] },
+  });
+  return priorOrderCount === 0;
+};
 
 const calculateCouponDiscount = (coupon, subtotal) => {
   if (!coupon || subtotal <= 0) return 0;
@@ -43,6 +52,16 @@ const validateCouponForUser = async (rawCode, userId, subtotal) => {
     throw { status: 400, message: "You have already used this coupon code." };
   }
 
+  if (coupon.newUserOnly) {
+    const eligibleNewUser = await isNewUser(userId);
+    if (!eligibleNewUser) {
+      throw {
+        status: 400,
+        message: "This coupon is valid for new users (first order) only.",
+      };
+    }
+  }
+
   if (coupon.minPurchase > 0 && subtotal < coupon.minPurchase) {
     throw {
       status: 400,
@@ -60,16 +79,20 @@ const validateCouponForUser = async (rawCode, userId, subtotal) => {
 
 const getAvailableCouponsForUser = async (userId, subtotal = 0) => {
   const now = new Date();
-  const coupons = await Coupon.find({
-    isDeleted: false,
-    isActive: true,
-    expiryDate: { $gte: now },
-  })
-    .sort({ createdAt: -1 })
-    .lean();
+  const [coupons, userIsNew] = await Promise.all([
+    Coupon.find({
+      isDeleted: false,
+      isActive: true,
+      expiryDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .lean(),
+    isNewUser(userId),
+  ]);
 
   return coupons
     .filter((c) => {
+      if (c.newUserOnly && !userIsNew) return false;
       if (c.usageLimit > 0 && c.usedCount >= c.usageLimit) return false;
       const used = (c.usedBy || []).find((u) => String(u.userId) === String(userId));
       return !(used && used.count >= 1);
@@ -99,6 +122,7 @@ const markCouponUsed = async (rawCode, userId) => {
 };
 
 module.exports = {
+  isNewUser,
   calculateCouponDiscount,
   validateCouponForUser,
   getAvailableCouponsForUser,

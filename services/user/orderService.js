@@ -2,6 +2,7 @@ const PDFDocument = require("pdfkit");
 const Order = require("../../models/Order");
 const Variant = require("../../models/Variant");
 const { calculateSummary } = require("./checkoutService");
+const walletService = require("./walletService");
 const { validateReturnReason, validateCancelReason } = require("../../utils/validate");
 
 const isValidId = (id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
@@ -115,15 +116,30 @@ const cancelOrder = async (userId, orderId, reason = "") => {
     throw { status: 400, message: "No cancellable items remaining in this order." };
   }
 
+  const previousFinalAmount = order.finalAmount || 0;
+  const wasPaid = order.paymentStatus === "Paid";
+
   order.orderStatus = "Cancelled";
   order.cancellationReason = cleanReason;
   order.cancelledAt = now;
-  if (order.paymentStatus === "Paid") {
-    order.paymentStatus = "Refunded";
-  }
   recalculateOrderTotals(order);
 
+  const refundAmount = wasPaid ? Math.max(0, previousFinalAmount - order.finalAmount) : 0;
+  if (wasPaid) {
+    order.paymentStatus = "Refunded";
+  }
+
   await order.save();
+
+  if (refundAmount > 0) {
+    await walletService.creditWallet({
+      userId,
+      amount: refundAmount,
+      reason: `Refund for cancelled order ${order.orderId}`,
+      orderId: order.orderId,
+    });
+  }
+
   return order;
 };
 
@@ -169,18 +185,33 @@ const cancelOrderItem = async (userId, orderId, itemId, reason = "") => {
   item.cancellationReason = cleanReason;
   item.cancelledAt = now;
 
+  const previousFinalAmount = order.finalAmount || 0;
+  const wasPaid = order.paymentStatus === "Paid";
+
   const allCancelled = order.items.every((i) => i.status === "Cancelled");
   if (allCancelled) {
     order.orderStatus = "Cancelled";
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
-    if (order.paymentStatus === "Paid") {
+    if (wasPaid) {
       order.paymentStatus = "Refunded";
     }
   }
 
   recalculateOrderTotals(order);
+
+  const refundAmount = wasPaid ? Math.max(0, previousFinalAmount - order.finalAmount) : 0;
   await order.save();
+
+  if (refundAmount > 0) {
+    await walletService.creditWallet({
+      userId,
+      amount: refundAmount,
+      reason: `Refund for cancelled item (${item.productName}) in ${order.orderId}`,
+      orderId: order.orderId,
+    });
+  }
+
   return order;
 };
 

@@ -127,7 +127,7 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["COD", "ONLINE", "RAZORPAY", "PAYPAL", "WALLET"],
+      enum: ["COD", "ONLINE", "RAZORPAY", "WALLET"],
       default: "COD",
       required: true,
     },

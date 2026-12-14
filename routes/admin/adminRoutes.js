@@ -5,6 +5,7 @@ const { isAdminLogin } = require("../../middlewares/adminMiddleware");
 
 // Dashboard
 router.get("/admin/dashboard", isAdminLogin, adminController.getDashboard);
+router.get("/admin/dashboard/chart", isAdminLogin, adminController.getDashboardChart);
 
 // User Management
 router.get("/admin/users", isAdminLogin, adminController.getUsers);

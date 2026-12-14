@@ -2,6 +2,7 @@ const User = require("../../models/User")
 const Otp = require("../../models/Otp")
 const bcrypt = require("bcryptjs")
 const sendOTPEmail = require("../../utils/sendEmail")
+const referralService = require("./referralService")
 
 
 const generateOTP = ()=>{
@@ -9,25 +10,50 @@ const generateOTP = ()=>{
 
 }
 
-const registerUser = async({ fullName, username, email, phone, password})=>{
+const registerUser = async({ fullName, username, email, phone, password, referralInput })=>{
     const existingUser = await User.findOne({ email });
 
     if(existingUser && existingUser.isVerified){
         throw { status :409, field: "email", message: "Email already registered"};
     }
 
+    let referredById = null;
+    if (referralInput && typeof referralInput === "string" && referralInput.trim() !== "") {
+        const referrer = await referralService.findReferrerByCodeOrToken(referralInput);
+        if (!referrer) {
+            throw { status: 400, field: "referralCode", message: "Invalid or inactive referral code / link." };
+        }
+        if (referrer.email.toLowerCase() === email.trim().toLowerCase()) {
+            throw { status: 400, field: "referralCode", message: "You cannot refer yourself." };
+        }
+        referredById = referrer._id;
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     if(existingUser && !existingUser.isVerified){
-        await User.findOneAndUpdate(
-            { email },
-            { fullName,phone, password: hashedPassword}
-        )
+        const updatePayload = {
+            fullName,
+            phone,
+            password: hashedPassword,
+        };
+        if (!existingUser.referralCode) {
+            updatePayload.referralCode = referralService.generateReferralCode(fullName);
+        }
+        if (!existingUser.referralToken) {
+            updatePayload.referralToken = referralService.generateReferralToken();
+        }
+        if (referredById) {
+            updatePayload.referredBy = referredById;
+        }
+        await User.findOneAndUpdate({ email }, updatePayload);
     }else{
         await User.create({
             fullName, email, phone,
             password: hashedPassword,
             isVerified: false,
+            referralCode: referralService.generateReferralCode(fullName),
+            referralToken: referralService.generateReferralToken(),
+            referredBy: referredById,
         });
     }
 
@@ -71,6 +97,11 @@ const verifyOtp = async  (email, otp)=>{
         { isVerified : true},
         { new: true}
     )
+
+    if (user) {
+        await referralService.ensureUserReferralFields(user);
+        await referralService.processReferralReward(user._id);
+    }
 
     return user;
 }

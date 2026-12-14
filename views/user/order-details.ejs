@@ -273,7 +273,7 @@
           <a href="/orders/<%= order.orderId %>/invoice" class="btn-secondary-outline">Download Invoice (PDF)</a>
 
           <%
-            const isOnlineUnpaid = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) &&
+            const isOnlineUnpaid = ['RAZORPAY', 'ONLINE'].includes(order.paymentMethod) &&
               ['Pending', 'Failed'].includes(order.paymentStatus) &&
               order.orderStatus !== 'Cancelled';
           %>
@@ -549,5 +549,6 @@
       }
     }
   </script>
+  <script src="/js/loader.js"></script>
 </body>
 </html>

@@ -47,10 +47,29 @@ const Loader = {
   },
 };
 
-// Start on page load
+// Start on page load + auto-hide flash banners cleanly
 document.addEventListener("DOMContentLoaded", () => {
   Loader.init();
   Loader.finish();
+
+  const flashBanners = document.querySelectorAll(".success-msg, .error-msg, .alert-success");
+  flashBanners.forEach((msg) => {
+    if (msg.closest(".cart-item") || ["cart-error", "checkoutError"].includes(msg.id)) {
+      return;
+    }
+    if (!msg.textContent || !msg.textContent.trim()) {
+      msg.remove();
+      return;
+    }
+    if (msg.dataset.autoHideBound) return;
+    msg.dataset.autoHideBound = "1";
+
+    setTimeout(() => {
+      msg.style.transition = "opacity 0.5s";
+      msg.style.opacity = "0";
+      setTimeout(() => msg.remove(), 500);
+    }, 3500);
+  });
 });
 
 // Start on every link click

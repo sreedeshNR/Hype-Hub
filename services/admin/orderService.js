@@ -2,6 +2,7 @@ const Order = require("../../models/Order");
 const User = require("../../models/User");
 const Variant = require("../../models/Variant");
 const { calculateSummary } = require("../user/checkoutService");
+const walletService = require("../user/walletService");
 
 const isValidId = (id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
 
@@ -128,7 +129,7 @@ const updateOrderStatus = async (orderId, newStatus) => {
   }
 
   if (
-    ["RAZORPAY", "PAYPAL", "ONLINE"].includes(order.paymentMethod) &&
+    ["RAZORPAY", "ONLINE"].includes(order.paymentMethod) &&
     order.paymentStatus !== "Paid" &&
     !["Cancelled"].includes(newStatus)
   ) {
@@ -147,6 +148,9 @@ const updateOrderStatus = async (orderId, newStatus) => {
   }
 
   const now = new Date();
+  const previousFinalAmount = order.finalAmount || 0;
+  const wasPaid = order.paymentStatus === "Paid";
+  let walletRefundAmount = 0;
 
   if (newStatus === "Cancelled" || newStatus === "Returned") {
     for (const item of order.items) {
@@ -171,11 +175,11 @@ const updateOrderStatus = async (orderId, newStatus) => {
       order.tax = 0;
       order.shippingCharge = 0;
       order.finalAmount = 0;
-      if (order.paymentStatus === "Paid") {
-        order.paymentStatus = "Refunded";
-      }
-    } else if (order.paymentStatus === "Paid") {
+    }
+
+    if (wasPaid) {
       order.paymentStatus = "Refunded";
+      walletRefundAmount = previousFinalAmount;
     }
   } else {
     for (const item of order.items) {
@@ -194,6 +198,18 @@ const updateOrderStatus = async (orderId, newStatus) => {
 
   order.orderStatus = newStatus;
   await order.save();
+
+  if (walletRefundAmount > 0) {
+    await walletService.creditWallet({
+      userId: order.userId,
+      amount: walletRefundAmount,
+      reason:
+        newStatus === "Cancelled"
+          ? `Refund for cancelled order ${order.orderId}`
+          : `Refund for returned order ${order.orderId}`,
+      orderId: order.orderId,
+    });
+  }
 
   return order;
 };
@@ -260,6 +276,9 @@ const handleReturnRequest = async (orderId, itemId, action) => {
     }
   }
 
+  const previousFinalAmount = order.finalAmount || 0;
+  const wasPaid = order.paymentStatus === "Paid";
+
   const hasPendingReturn = order.items.some((i) => i.status === "Return Requested");
   const activeItems = order.items.filter((i) => !["Cancelled", "Returned"].includes(i.status));
 
@@ -267,7 +286,7 @@ const handleReturnRequest = async (orderId, itemId, action) => {
     order.orderStatus = "Return Requested";
   } else if (activeItems.length === 0 && order.items.some((i) => i.status === "Returned")) {
     order.orderStatus = "Returned";
-    if (order.paymentStatus === "Paid") {
+    if (wasPaid) {
       order.paymentStatus = "Refunded";
     }
   } else {
@@ -284,7 +303,22 @@ const handleReturnRequest = async (orderId, itemId, action) => {
   order.shippingCharge = summary.shippingCharge;
   order.finalAmount = summary.finalAmount;
 
+  const refundAmount =
+    action === "approve" && wasPaid
+      ? Math.max(0, previousFinalAmount - order.finalAmount)
+      : 0;
+
   await order.save();
+
+  if (refundAmount > 0) {
+    await walletService.creditWallet({
+      userId: order.userId,
+      amount: refundAmount,
+      reason: `Refund for approved return in order ${order.orderId}`,
+      orderId: order.orderId,
+    });
+  }
+
   return order;
 };
 

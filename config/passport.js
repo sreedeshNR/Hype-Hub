@@ -1,6 +1,7 @@
 const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const User = require("../models/User");
+const referralService = require("../services/user/referralService");
 
 passport.use(
   new GoogleStrategy(
@@ -36,6 +37,8 @@ passport.use(
           googleId : profile.id,
           isVerified: true,
           role: "USER",
+          referralCode: referralService.generateReferralCode(profile.displayName),
+          referralToken: referralService.generateReferralToken(),
         });
 
 

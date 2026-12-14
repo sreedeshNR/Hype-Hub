@@ -4,6 +4,8 @@ const Address = require("../../models/Address");
 const Order = require("../../models/Order");
 const couponService = require("./couponService");
 const paymentService = require("./paymentService");
+const walletService = require("./walletService");
+const offerService = require("./offerService");
 
 const isValidId = (id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
 
@@ -53,7 +55,7 @@ const getCheckoutData = async (userId, couponCode = "") => {
   const cart = await Cart.findOne({ userId })
     .populate({
       path: "items.productId",
-      select: "productName slug isListed isDeleted taxRate",
+      select: "productName slug isListed isDeleted taxRate categoryId",
     })
     .lean();
 
@@ -68,6 +70,7 @@ const getCheckoutData = async (userId, couponCode = "") => {
     };
   }
 
+  const offersMap = await offerService.getActiveOffersMap();
   const checkoutItems = [];
   let hasUnavailable = false;
   let unavailableReason = "";
@@ -104,9 +107,15 @@ const getCheckoutData = async (userId, couponCode = "") => {
       continue;
     }
 
-    const regularPrice = variant.regularPrice;
-    const activePrice =
-      variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+    const pricing = offerService.calculateBestOfferPricing({
+      regularPrice: variant.regularPrice,
+      salePrice: variant.salePrice,
+      productId: product._id,
+      categoryId: product.categoryId,
+      offersMap,
+    });
+    const regularPrice = pricing.regularPrice;
+    const activePrice = pricing.price;
     const unitDiscount = Math.max(0, regularPrice - activePrice);
     const itemTotal = activePrice * item.quantity;
     const taxRate =
@@ -236,56 +245,62 @@ const verifyStockAvailability = async (items) => {
   }
 };
 
-const buildOrderDocumentPayload = ({ userId, address, checkoutData, paymentMethod }) => ({
-  userId,
-  orderId: generateOrderId(),
-  items: checkoutData.items.map((item) => ({
-    productId: item.productId,
-    variantId: item.variantId,
-    productName: item.productName,
-    image: item.image,
-    color: item.color,
-    size: item.size,
-    quantity: item.quantity,
-    regularPrice: item.regularPrice,
-    price: item.price,
-    discount: item.discount,
-    itemTotal: item.itemTotal,
-    taxRate: item.taxRate,
-    taxAmount: item.taxAmount,
-    status: paymentMethod === "COD" ? "Placed" : "Pending",
-  })),
-  shippingAddress: {
-    fullName: address.fullName,
-    phone: address.phone,
-    addressLine: address.addressLine,
-    landmark: address.landmark || "",
-    city: address.city,
-    state: address.state,
-    pincode: address.pincode,
-    addressType: address.addressType || "HOME",
-  },
-  paymentMethod,
-  paymentGateway: paymentMethod === "COD" ? "" : paymentMethod,
-  paymentStatus: "Pending",
-  orderStatus: paymentMethod === "COD" ? "Placed" : "Pending",
-  regularTotal: checkoutData.summary.regularTotal,
-  discount: checkoutData.summary.discount,
-  couponCode: checkoutData.appliedCoupon ? checkoutData.appliedCoupon.code : "",
-  couponDiscount: checkoutData.summary.couponDiscount || 0,
-  subtotal: checkoutData.summary.subtotal,
-  tax: checkoutData.summary.tax,
-  shippingCharge: checkoutData.summary.shippingCharge,
-  finalAmount: checkoutData.summary.finalAmount,
-});
+const buildOrderDocumentPayload = ({ userId, address, checkoutData, paymentMethod }) => {
+  const isImmediateConfirmed = paymentMethod === "COD" || paymentMethod === "WALLET";
+  const isWalletPaid = paymentMethod === "WALLET";
+
+  return {
+    userId,
+    orderId: generateOrderId(),
+    items: checkoutData.items.map((item) => ({
+      productId: item.productId,
+      variantId: item.variantId,
+      productName: item.productName,
+      image: item.image,
+      color: item.color,
+      size: item.size,
+      quantity: item.quantity,
+      regularPrice: item.regularPrice,
+      price: item.price,
+      discount: item.discount,
+      itemTotal: item.itemTotal,
+      taxRate: item.taxRate,
+      taxAmount: item.taxAmount,
+      status: isImmediateConfirmed ? "Placed" : "Pending",
+    })),
+    shippingAddress: {
+      fullName: address.fullName,
+      phone: address.phone,
+      addressLine: address.addressLine,
+      landmark: address.landmark || "",
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode,
+      addressType: address.addressType || "HOME",
+    },
+    paymentMethod,
+    paymentGateway: paymentMethod === "COD" ? "" : paymentMethod,
+    paymentStatus: isWalletPaid ? "Paid" : "Pending",
+    paidAt: isWalletPaid ? new Date() : null,
+    orderStatus: isImmediateConfirmed ? "Placed" : "Pending",
+    regularTotal: checkoutData.summary.regularTotal,
+    discount: checkoutData.summary.discount,
+    couponCode: checkoutData.appliedCoupon ? checkoutData.appliedCoupon.code : "",
+    couponDiscount: checkoutData.summary.couponDiscount || 0,
+    subtotal: checkoutData.summary.subtotal,
+    tax: checkoutData.summary.tax,
+    shippingCharge: checkoutData.summary.shippingCharge,
+    finalAmount: checkoutData.summary.finalAmount,
+  };
+};
 
 const placeOrder = async (userId, { addressId, paymentMethod, couponCode = "" }) => {
   if (!addressId || !isValidId(String(addressId))) {
     throw { status: 400, message: "Please select a valid delivery address." };
   }
 
-  if (paymentMethod !== "COD") {
-    throw { status: 400, message: "Use online payment checkout for non-COD methods." };
+  if (!["COD", "WALLET"].includes(paymentMethod)) {
+    throw { status: 400, message: "Use online payment checkout for non-COD/Wallet methods." };
   }
 
   const address = await Address.findOne({ _id: addressId, userId }).lean();
@@ -311,12 +326,38 @@ const placeOrder = async (userId, { addressId, paymentMethod, couponCode = "" })
     throw { status: 400, message: checkoutData.couponError };
   }
 
+  if (paymentMethod === "WALLET") {
+    const wallet = await walletService.getWalletDetails(userId);
+    if (wallet.balance < checkoutData.summary.finalAmount) {
+      throw {
+        status: 400,
+        message: `Insufficient wallet balance (Available: ₹${wallet.balance}, Required: ₹${checkoutData.summary.finalAmount}).`,
+      };
+    }
+  }
+
   await decrementStockAtomically(checkoutData.items);
 
+  const payload = buildOrderDocumentPayload({
+    userId,
+    address,
+    checkoutData,
+    paymentMethod,
+  });
+
+  let walletDebited = false;
   try {
-    const order = await Order.create(
-      buildOrderDocumentPayload({ userId, address, checkoutData, paymentMethod: "COD" })
-    );
+    if (paymentMethod === "WALLET") {
+      await walletService.debitWallet({
+        userId,
+        amount: payload.finalAmount,
+        reason: `Order payment for ${payload.orderId}`,
+        orderId: payload.orderId,
+      });
+      walletDebited = true;
+    }
+
+    const order = await Order.create(payload);
 
     if (checkoutData.appliedCoupon) {
       await couponService.markCouponUsed(checkoutData.appliedCoupon.code, userId);
@@ -325,6 +366,14 @@ const placeOrder = async (userId, { addressId, paymentMethod, couponCode = "" })
     await Cart.updateOne({ userId }, { $set: { items: [] } });
     return order;
   } catch (error) {
+    if (walletDebited) {
+      await walletService.creditWallet({
+        userId,
+        amount: payload.finalAmount,
+        reason: `Reversal for failed order ${payload.orderId}`,
+        orderId: payload.orderId,
+      });
+    }
     for (const item of checkoutData.items) {
       await Variant.updateOne(
         { _id: item.variantId, "sizes.size": item.size },
@@ -340,8 +389,8 @@ const createOnlineOrder = async (userId, { addressId, paymentMethod, couponCode 
     throw { status: 400, message: "Please select a valid delivery address." };
   }
 
-  if (!["RAZORPAY", "PAYPAL"].includes(paymentMethod)) {
-    throw { status: 400, message: "Select a valid online payment gateway (Razorpay or PayPal)." };
+  if (paymentMethod !== "RAZORPAY") {
+    throw { status: 400, message: "Only Razorpay is supported for online payment." };
   }
 
   const address = await Address.findOne({ _id: addressId, userId }).lean();
@@ -374,16 +423,10 @@ const createOnlineOrder = async (userId, { addressId, paymentMethod, couponCode 
     paymentMethod,
   });
 
-  const gatewayData =
-    paymentMethod === "RAZORPAY"
-      ? await paymentService.createRazorpayOrder({
-          amountInRupees: payload.finalAmount,
-          receiptOrderId: payload.orderId,
-        })
-      : await paymentService.createPayPalOrder({
-          amountInRupees: payload.finalAmount,
-          receiptOrderId: payload.orderId,
-        });
+  const gatewayData = await paymentService.createRazorpayOrder({
+    amountInRupees: payload.finalAmount,
+    receiptOrderId: payload.orderId,
+  });
 
   payload.gatewayOrderId = gatewayData.gatewayOrderId;
   const order = await Order.create(payload);
@@ -394,7 +437,7 @@ const createOnlineOrder = async (userId, { addressId, paymentMethod, couponCode 
   };
 };
 
-const retryOnlinePayment = async (userId, orderId, preferredGateway) => {
+const retryOnlinePayment = async (userId, orderId) => {
   if (!orderId || typeof orderId !== "string") {
     throw { status: 400, message: "Invalid order ID." };
   }
@@ -418,22 +461,12 @@ const retryOnlinePayment = async (userId, orderId, preferredGateway) => {
     await couponService.validateCouponForUser(order.couponCode, userId, order.subtotal);
   }
 
-  const gateway = ["RAZORPAY", "PAYPAL"].includes(preferredGateway)
-    ? preferredGateway
-    : ["RAZORPAY", "PAYPAL"].includes(order.paymentMethod)
-    ? order.paymentMethod
-    : "RAZORPAY";
+  const gateway = "RAZORPAY";
 
-  const gatewayData =
-    gateway === "RAZORPAY"
-      ? await paymentService.createRazorpayOrder({
-          amountInRupees: order.finalAmount,
-          receiptOrderId: order.orderId,
-        })
-      : await paymentService.createPayPalOrder({
-          amountInRupees: order.finalAmount,
-          receiptOrderId: order.orderId,
-        });
+  const gatewayData = await paymentService.createRazorpayOrder({
+    amountInRupees: order.finalAmount,
+    receiptOrderId: order.orderId,
+  });
 
   order.paymentMethod = gateway;
   order.paymentGateway = gateway;
@@ -463,23 +496,12 @@ const verifyOnlinePayment = async (
     return order;
   }
 
-  let verified = false;
-  let finalPaymentId = gatewayPaymentId || "";
-
-  if (order.paymentMethod === "PAYPAL") {
-    const result = await paymentService.verifyPayPalPayment({
-      gatewayOrderId: gatewayOrderId || order.gatewayOrderId,
-      gatewayPaymentId,
-    });
-    verified = result.verified;
-    finalPaymentId = result.captureId || gatewayPaymentId || "";
-  } else {
-    verified = paymentService.verifyRazorpayPayment({
-      gatewayOrderId: gatewayOrderId || order.gatewayOrderId,
-      gatewayPaymentId,
-      signature,
-    });
-  }
+  const verified = paymentService.verifyRazorpayPayment({
+    gatewayOrderId: gatewayOrderId || order.gatewayOrderId,
+    gatewayPaymentId,
+    signature,
+  });
+  const finalPaymentId = gatewayPaymentId || "";
 
   if (!verified) {
     order.paymentStatus = "Failed";

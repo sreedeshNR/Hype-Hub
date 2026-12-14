@@ -2,10 +2,15 @@ const { validateRegister, validateLogin, validateResetPassword } = require("../.
 const authService = require("../../services/user/authService")
 
 const getRegister = (req,res)=>{
+  const refInput = (req.query.ref || req.query.code || req.session.pendingReferral || "").trim();
+  if (req.query.ref || req.query.code) {
+    req.session.pendingReferral = refInput;
+  }
+
   res.render("user/auth/register",{
     title: "Register",
     errors: {},
-    formData: {},
+    formData: { referralCode: refInput },
     layout: false
   })
 }
@@ -13,7 +18,8 @@ const getRegister = (req,res)=>{
 
 const postRegister = async (req, res, next) => {
   try {
-    const { fullName, email, phone, password, confirmPassword } = req.body;
+    const { fullName, email, phone, password, confirmPassword, referralCode } = req.body;
+    const referralInput = (referralCode || req.session.pendingReferral || "").trim();
 
     console.log("2. RUNNING VALIDATION");
     // FIX: Removed 'username' from the validation arguments
@@ -23,7 +29,7 @@ const postRegister = async (req, res, next) => {
       return res.status(400).render("user/auth/register", {
         title: "Register",
         errors,
-        formData: { fullName, email, phone },
+        formData: { fullName, email, phone, referralCode: referralInput },
         layout: false,
       });
     }
@@ -31,12 +37,13 @@ const postRegister = async (req, res, next) => {
     try {
       console.log("3. SAVING USER TO DATABASE");
       // FIX: Removed 'username' from the service call as well
-      await authService.registerUser({ fullName, email, phone, password });
+      await authService.registerUser({ fullName, email, phone, password, referralInput });
+      req.session.pendingReferral = null;
     } catch (serviceError) {
       return res.status(serviceError.status || 400).render("user/auth/register", {
         title: "Register",
         errors: { [serviceError.field]: serviceError.message },
-        formData: { fullName, email, phone },
+        formData: { fullName, email, phone, referralCode: referralInput },
         layout: false
       });
     }

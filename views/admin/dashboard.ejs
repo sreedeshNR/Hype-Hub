@@ -148,7 +148,9 @@
           <h2 class="page-title">Dashboard</h2>
           <p class="page-subtitle">Welcome back, <%= admin.fullName %>! Here is your live HypeHub store overview.</p>
         </div>
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="/admin/ledger/download" class="btn-cancel">Generate Ledger Book (PDF)</a>
+          <a href="/admin/sales-report" class="btn-cancel">Sales Report &rarr;</a>
           <a href="/admin/products/add" class="btn-primary">+ Add Product</a>
         </div>
       </div>
@@ -246,6 +248,33 @@
         </div>
       </div>
 
+      <!-- Sales Chart with Filters -->
+      <div class="panel-card" style="margin-bottom: 24px;">
+        <div class="section-top">
+          <div>
+            <h3>SALES &amp; REVENUE ANALYTICS</h3>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #888;" id="chartSubtitle">
+              Realized sales breakdown (<%= (stats.chartData && stats.chartData.filter ? stats.chartData.filter : 'monthly').toUpperCase() %>)
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <select
+              id="chartFilterSelect"
+              onchange="updateDashboardChart(this.value)"
+              style="padding: 8px 12px; background: #111; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 13px; cursor: pointer;"
+            >
+              <option value="yearly" <%= stats.chartData && stats.chartData.filter === 'yearly' ? 'selected' : '' %>>Yearly (Last 5 Years)</option>
+              <option value="monthly" <%= !stats.chartData || stats.chartData.filter === 'monthly' ? 'selected' : '' %>>Monthly (This Year)</option>
+              <option value="weekly" <%= stats.chartData && stats.chartData.filter === 'weekly' ? 'selected' : '' %>>Weekly (Last 8 Weeks)</option>
+              <option value="daily" <%= stats.chartData && stats.chartData.filter === 'daily' ? 'selected' : '' %>>Daily (Last 14 Days)</option>
+            </select>
+          </div>
+        </div>
+        <div style="position: relative; height: 290px;">
+          <canvas id="salesAnalyticsChart"></canvas>
+        </div>
+      </div>
+
       <!-- Recent Orders & Product Alerts -->
       <div class="dashboard-panels">
         <!-- Recent Orders -->
@@ -329,14 +358,15 @@
 
           <div class="panel-card">
             <div class="section-top">
-              <h3>TOP SELLING PRODUCTS</h3>
+              <h3>BEST SELLING PRODUCTS (TOP 10)</h3>
               <a href="/admin/products" class="view-all-link">Products &rarr;</a>
             </div>
 
             <% if (stats.topProducts && stats.topProducts.length > 0) { %>
-              <% stats.topProducts.forEach(prod => { %>
+              <% stats.topProducts.forEach((prod, idx) => { %>
                 <div class="list-row">
                   <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <span style="font-size: 12px; font-weight: 800; color: #ff6b35; min-width: 22px;">#<%= idx + 1 %></span>
                     <% if (prod.image) { %>
                       <img src="<%= prod.image %>" alt="<%= prod.productName %>" class="list-thumb"/>
                     <% } %>
@@ -355,9 +385,142 @@
         </div>
       </div>
 
+      <!-- Top 10 Best Selling Categories & Brands -->
+      <div class="dashboard-panels" style="grid-template-columns: 1fr 1fr;">
+        <div class="panel-card">
+          <div class="section-top">
+            <h3>BEST SELLING CATEGORIES (TOP 10)</h3>
+            <a href="/admin/categories" class="view-all-link">Categories &rarr;</a>
+          </div>
+          <% if (stats.topCategories && stats.topCategories.length > 0) { %>
+            <% stats.topCategories.forEach((cat, idx) => { %>
+              <div class="list-row">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 12px; font-weight: 800; color: #ff6b35; min-width: 22px;">#<%= idx + 1 %></span>
+                  <div>
+                    <div style="font-size: 13px; font-weight: 700; color: #fff;"><%= cat.name %></div>
+                    <div style="font-size: 11px; color: #888;"><%= cat.unitsSold %> units sold</div>
+                  </div>
+                </div>
+                <strong style="color: #44cc44; font-size: 13px;">₹<%= cat.revenue %></strong>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <p style="color: #777; font-size: 13px; margin: 0;">No category sales recorded yet.</p>
+          <% } %>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-top">
+            <h3>BEST SELLING BRANDS (TOP 10)</h3>
+            <a href="/admin/brands" class="view-all-link">Brands &rarr;</a>
+          </div>
+          <% if (stats.topBrands && stats.topBrands.length > 0) { %>
+            <% stats.topBrands.forEach((brand, idx) => { %>
+              <div class="list-row">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 12px; font-weight: 800; color: #ff6b35; min-width: 22px;">#<%= idx + 1 %></span>
+                  <div>
+                    <div style="font-size: 13px; font-weight: 700; color: #fff;"><%= brand.name %></div>
+                    <div style="font-size: 11px; color: #888;"><%= brand.unitsSold %> units sold</div>
+                  </div>
+                </div>
+                <strong style="color: #4dabf7; font-size: 13px;">₹<%= brand.revenue %></strong>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <p style="color: #777; font-size: 13px; margin: 0;">No brand sales recorded yet.</p>
+          <% } %>
+        </div>
+      </div>
+
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    const initialChartData = <%- JSON.stringify(stats.chartData || { labels: [], revenueData: [], ordersData: [], filter: 'monthly' }) %>;
+    let salesChartInstance = null;
+
+    function renderSalesChart(chartData) {
+      const canvas = document.getElementById('salesAnalyticsChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      if (salesChartInstance) {
+        salesChartInstance.destroy();
+      }
+
+      salesChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: chartData.labels,
+          datasets: [
+            {
+              label: 'Revenue (₹)',
+              data: chartData.revenueData,
+              backgroundColor: 'rgba(255, 107, 53, 0.72)',
+              borderColor: '#ff6b35',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Orders',
+              data: chartData.ordersData,
+              type: 'line',
+              borderColor: '#4dabf7',
+              backgroundColor: 'rgba(77, 171, 247, 0.2)',
+              tension: 0.3,
+              yAxisID: 'y1',
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#ccc' } },
+          },
+          scales: {
+            x: {
+              ticks: { color: '#999' },
+              grid: { color: 'rgba(255,255,255,0.05)' },
+            },
+            y: {
+              beginAtZero: true,
+              position: 'left',
+              ticks: { color: '#ff6b35' },
+              grid: { color: 'rgba(255,255,255,0.06)' },
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              ticks: { color: '#4dabf7', precision: 0 },
+              grid: { drawOnChartArea: false },
+            },
+          },
+        },
+      });
+    }
+
+    async function updateDashboardChart(filter) {
+      try {
+        const res = await fetch(`/admin/dashboard/chart?filter=${encodeURIComponent(filter)}`, {
+          headers: { Accept: 'application/json' },
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('chartSubtitle').textContent =
+            `Realized sales breakdown (${String(data.filter || filter).toUpperCase()})`;
+          renderSalesChart(data);
+        }
+      } catch (err) {
+        console.error('Chart update error:', err);
+      }
+    }
+
+    renderSalesChart(initialChartData);
+  </script>
   <script src="/js/loader.js"></script>
 </body>
 </html>

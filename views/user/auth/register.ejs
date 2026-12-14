@@ -120,6 +120,20 @@
       <% } %>
     </div>
 
+    <div class="form-group">
+      <label>REFERRAL CODE OR INVITE TOKEN (OPTIONAL)</label>
+      <input
+        type="text"
+        name="referralCode"
+        id="referralCode"
+        value="<%= typeof formData !== 'undefined' ? formData.referralCode || '' : '' %>"
+        placeholder="e.g. ALEX1A2B (earn ₹100 welcome bonus)"
+      />
+      <% if (typeof errors !== 'undefined' && errors.referralCode) { %>
+        <span class="field-error"><%= errors.referralCode %></span>
+      <% } %>
+    </div>
+
     <button type="submit" class="btn-primary">CREATE ACCOUNT</button>
 
   </form>

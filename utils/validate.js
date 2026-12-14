@@ -391,12 +391,64 @@ const validateCoupon = (data) => {
     errors.usageLimit = "Usage limit cannot be negative.";
   }
 
+  if (minPurchase > 0 && discountType === "FLAT" && discountValue >= minPurchase) {
+    errors.discountValue = "Flat discount must be less than minimum purchase amount.";
+  }
+
   if (!data.expiryDate) {
     errors.expiryDate = "Expiry date is required.";
   } else {
-    const exp = new Date(data.expiryDate);
+    const exp = new Date(data.expiryDate + "T23:59:59");
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
     if (isNaN(exp.getTime())) {
       errors.expiryDate = "Enter a valid expiry date.";
+    } else if (exp < todayStart) {
+      errors.expiryDate = "Expiry date cannot be in the past.";
+    }
+  }
+
+  return errors;
+};
+
+const validateOffer = (data) => {
+  const errors = {};
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+
+  if (!title || title.length < 3 || title.length > 80) {
+    errors.title = "Offer title must be between 3 and 80 characters.";
+  }
+
+  if (!["PRODUCT", "CATEGORY"].includes(data.offerType)) {
+    errors.offerType = "Select Product or Category offer type.";
+  }
+
+  if (data.offerType === "PRODUCT" && (!data.productId || !/^[a-fA-F0-9]{24}$/.test(String(data.productId)))) {
+    errors.productId = "Please select a valid product.";
+  }
+
+  if (data.offerType === "CATEGORY" && (!data.categoryId || !/^[a-fA-F0-9]{24}$/.test(String(data.categoryId)))) {
+    errors.categoryId = "Please select a valid category.";
+  }
+
+  const pct = Number(data.discountPercentage);
+  if (isNaN(pct) || pct < 1 || pct > 90) {
+    errors.discountPercentage = "Discount percentage must be between 1% and 90%.";
+  }
+
+  if (!data.startDate) {
+    errors.startDate = "Start date is required.";
+  }
+
+  if (!data.expiryDate) {
+    errors.expiryDate = "Expiry date is required.";
+  } else if (data.startDate) {
+    const start = new Date(data.startDate + "T00:00:00");
+    const exp = new Date(data.expiryDate + "T23:59:59");
+    if (isNaN(start.getTime()) || isNaN(exp.getTime())) {
+      errors.expiryDate = "Enter valid start and expiry dates.";
+    } else if (exp < start) {
+      errors.expiryDate = "Expiry date must be on or after start date.";
     }
   }
 
@@ -417,4 +469,5 @@ module.exports = {
   validateReturnReason,
   validateCancelReason,
   validateCoupon,
+  validateOffer,
 };

@@ -489,11 +489,27 @@
               </div>
             </label>
 
-            <label class="payment-option">
-              <input type="radio" name="paymentMethod" value="PAYPAL" onchange="selectPaymentCard(this)" />
+            <% const walletBal = typeof walletBalance !== 'undefined' ? walletBalance : 0; %>
+            <% const canUseWallet = walletBal >= summary.finalAmount; %>
+            <label class="payment-option" id="walletPaymentCard" style="<%= !canUseWallet ? 'opacity: 0.6;' : '' %>">
+              <input
+                type="radio"
+                name="paymentMethod"
+                id="walletRadio"
+                value="WALLET"
+                <%= !canUseWallet ? 'disabled' : '' %>
+                onchange="selectPaymentCard(this)"
+              />
               <div class="payment-info">
-                <h4>PayPal <span class="payment-tag">INTERNATIONAL</span></h4>
-                <p>Fast, secure checkout using your PayPal account or international cards.</p>
+                <h4>
+                  HypeHub Wallet
+                  <span class="payment-tag">BALANCE: ₹<span id="walletBalanceDisplay"><%= walletBal %></span></span>
+                </h4>
+                <p id="walletHelperText">
+                  <%= canUseWallet
+                    ? 'Pay instantly using your available wallet balance.'
+                    : `Insufficient wallet balance (need ₹${summary.finalAmount}, available ₹${walletBal}).` %>
+                </p>
               </div>
             </label>
           </div>
@@ -567,7 +583,7 @@
                     <%= appliedCoupon ? 'disabled' : '' %>
                     title="<%= c.minPurchase > 0 ? `Min order ₹${c.minPurchase}` : 'No minimum order' %>"
                   >
-                    <strong><%= c.code %></strong> &middot; <%= c.discountType === 'PERCENTAGE' ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF` %>
+                    <strong><%= c.code %></strong> &middot; <%= c.discountType === 'PERCENTAGE' ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF` %><%= c.newUserOnly ? ' (New User)' : '' %>
                   </button>
                 <% }) %>
               </div>
@@ -627,6 +643,7 @@
   <script src="/js/payment-checkout.js"></script>
   <script>
     const HAS_ADDRESS = <%= addresses.length > 0 ? 'true' : 'false' %>;
+    const WALLET_BALANCE = <%= typeof walletBalance !== 'undefined' ? walletBalance : 0 %>;
 
     function showCheckoutError(message) {
       const box = document.getElementById('checkoutError');
@@ -643,8 +660,8 @@
       const method = selected ? selected.value : 'COD';
       if (method === 'RAZORPAY') {
         btn.textContent = 'PAY WITH RAZORPAY';
-      } else if (method === 'PAYPAL') {
-        btn.textContent = 'PAY WITH PAYPAL';
+      } else if (method === 'WALLET') {
+        btn.textContent = 'PAY WITH WALLET';
       } else {
         btn.textContent = 'PLACE ORDER (CASH ON DELIVERY)';
       }
@@ -672,6 +689,25 @@
       document.getElementById('sumTax').textContent = `₹${summary.tax}`;
       document.getElementById('sumShipping').textContent = summary.shippingCharge === 0 ? 'Free' : `₹${summary.shippingCharge}`;
       document.getElementById('sumFinalAmount').textContent = `₹${summary.finalAmount}`;
+
+      const walletRadio = document.getElementById('walletRadio');
+      const walletCard = document.getElementById('walletPaymentCard');
+      const walletHelper = document.getElementById('walletHelperText');
+      if (walletRadio && walletCard && walletHelper) {
+        const enough = WALLET_BALANCE >= summary.finalAmount;
+        walletRadio.disabled = !enough;
+        walletCard.style.opacity = enough ? '1' : '0.6';
+        walletHelper.textContent = enough
+          ? 'Pay instantly using your available wallet balance.'
+          : `Insufficient wallet balance (need ₹${summary.finalAmount}, available ₹${WALLET_BALANCE}).`;
+        if (!enough && walletRadio.checked) {
+          const codRadio = document.querySelector('input[name="paymentMethod"][value="COD"]');
+          if (codRadio) {
+            codRadio.checked = true;
+            selectPaymentCard(codRadio);
+          }
+        }
+      }
     }
 
     function setCouponUiState(appliedCoupon) {
@@ -716,37 +752,91 @@
       applyCoupon();
     }
 
+    let isCouponUpdating = false;
+
     async function applyCoupon() {
+      if (isCouponUpdating) return;
       const input = document.getElementById('couponCodeInput');
-      const code = input.value.trim();
+      const applyBtn = document.getElementById('applyCouponBtn');
+      const code = input.value.trim().toUpperCase();
       if (!code) {
         showCouponMessage('Please enter a coupon code.', false);
         return;
       }
 
-      const result = await window.HypeHubPayments.postJson('/checkout/apply-coupon', { couponCode: code });
-      if (!result) return;
+      isCouponUpdating = true;
+      if (applyBtn) {
+        applyBtn.disabled = true;
+        applyBtn.textContent = 'Applying...';
+      }
 
-      if (result.ok && result.data.success) {
-        updateSummaryBreakdown(result.data.summary, result.data.appliedCoupon);
-        setCouponUiState(result.data.appliedCoupon);
-        showCouponMessage(result.data.message, true);
-      } else {
-        showCouponMessage(result.data?.message || 'Could not apply coupon.', false);
+      try {
+        const result = await window.HypeHubPayments.postJson('/checkout/apply-coupon', { couponCode: code });
+        if (!result) return;
+
+        if (result.ok && result.data.success) {
+          updateSummaryBreakdown(result.data.summary, result.data.appliedCoupon);
+          setCouponUiState(result.data.appliedCoupon);
+          showCouponMessage(result.data.message, true);
+        } else {
+          if (applyBtn && !input.disabled) {
+            applyBtn.disabled = false;
+            applyBtn.textContent = 'Apply';
+          }
+          showCouponMessage(result.data?.message || 'Could not apply coupon.', false);
+        }
+      } catch (err) {
+        console.error('Apply coupon error:', err);
+        if (applyBtn && !input.disabled) {
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'Apply';
+        }
+        showCouponMessage('Could not apply coupon. Please try again.', false);
+      } finally {
+        isCouponUpdating = false;
       }
     }
 
     async function removeCoupon() {
-      const result = await window.HypeHubPayments.postJson('/checkout/remove-coupon', {});
-      if (!result) return;
-
-      if (result.ok && result.data.success) {
-        updateSummaryBreakdown(result.data.summary, null);
-        setCouponUiState(null);
-        showCouponMessage('Coupon removed.', true);
-      } else {
-        showCouponMessage(result.data?.message || 'Could not remove coupon.', false);
+      if (isCouponUpdating) return;
+      const removeBtn = document.querySelector('.btn-remove-coupon');
+      isCouponUpdating = true;
+      if (removeBtn) {
+        removeBtn.disabled = true;
+        removeBtn.textContent = 'Removing...';
       }
+
+      try {
+        const result = await window.HypeHubPayments.postJson('/checkout/remove-coupon', {});
+        if (!result) return;
+
+        if (result.ok && result.data.success) {
+          updateSummaryBreakdown(result.data.summary, null);
+          setCouponUiState(null);
+          showCouponMessage('Coupon removed.', true);
+        } else {
+          showCouponMessage(result.data?.message || 'Could not remove coupon.', false);
+        }
+      } catch (err) {
+        console.error('Remove coupon error:', err);
+        showCouponMessage('Could not remove coupon. Please try again.', false);
+      } finally {
+        if (removeBtn) {
+          removeBtn.disabled = false;
+          removeBtn.textContent = 'Remove';
+        }
+        isCouponUpdating = false;
+      }
+    }
+
+    const couponInputEl = document.getElementById('couponCodeInput');
+    if (couponInputEl) {
+      couponInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          applyCoupon();
+        }
+      });
     }
 
     async function setAsDefaultAddress(event, addressId) {
@@ -803,10 +893,10 @@
       btn.textContent = paymentMethod === 'COD' ? 'PLACING ORDER...' : 'OPENING PAYMENT GATEWAY...';
 
       try {
-        if (paymentMethod === 'COD') {
+        if (paymentMethod === 'COD' || paymentMethod === 'WALLET') {
           const result = await window.HypeHubPayments.postJson('/checkout/place-order', {
             addressId: selectedAddress.value,
-            paymentMethod: 'COD',
+            paymentMethod,
           });
           if (!result) return;
 
@@ -821,7 +911,7 @@
           return;
         }
 
-        // Online payment (Razorpay / PayPal)
+        // Online payment (Razorpay)
         const result = await window.HypeHubPayments.postJson('/checkout/create-payment-order', {
           addressId: selectedAddress.value,
           paymentMethod,

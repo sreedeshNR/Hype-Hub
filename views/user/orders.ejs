@@ -231,7 +231,7 @@
               else if (order.orderStatus === 'Cancelled' || order.orderStatus === 'Failed' || order.paymentStatus === 'Failed') pillClass = 'cancelled';
               else if (order.orderStatus === 'Return Requested' || order.orderStatus === 'Returned') pillClass = 'return';
 
-              const canRetryOnline = ['RAZORPAY', 'PAYPAL', 'ONLINE'].includes(order.paymentMethod) &&
+              const canRetryOnline = ['RAZORPAY', 'ONLINE'].includes(order.paymentMethod) &&
                 ['Pending', 'Failed'].includes(order.paymentStatus) &&
                 order.orderStatus !== 'Cancelled';
             %>
@@ -279,5 +279,6 @@
     </div>
   </div>
 
+  <script src="/js/loader.js"></script>
 </body>
 </html>

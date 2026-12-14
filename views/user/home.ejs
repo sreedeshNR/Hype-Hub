@@ -78,60 +78,7 @@
       </div>
     </section>
 
-    <!-- Shop Categories -->
-    <section class="archives">
-      <h2>SHOP BY STYLE</h2>
-      <div class="archives-grid">
-        <a href="/shop" class="archive-card archive-card-link">
-          <img src="/images/home/archive1.png" alt="Casual sneakers collection"/>
-          <div class="archive-info">
-            <h3>CASUAL</h3>
-            <p>Browse Collection →</p>
-          </div>
-        </a>
-        <a href="/shop" class="archive-card archive-card-link">
-          <img src="/images/home/archive2.png" alt="Performance and streetwear footwear"/>
-          <div class="archive-info">
-            <h3>FOOTWEAR</h3>
-            <p>Browse Collection →</p>
-          </div>
-        </a>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <h3>HypeHub</h3>
-        <p>Your trusted online store for authentic sneakers, streetwear, and everyday footwear.</p>
-      </div>
-      <div class="footer-links">
-        <div class="footer-col">
-          <h4>SHOP</h4>
-          <a href="/shop">All Sneakers</a>
-          <a href="/shop?sort=newest">New Arrivals</a>
-          <a href="/shop?sort=price-low">Price: Low to High</a>
-        </div>
-        <div class="footer-col">
-          <h4>CUSTOMER CARE</h4>
-          <a href="/about">About Us</a>
-          <a href="/contact">Contact Us</a>
-          <a href="/orders">My Orders</a>
-        </div>
-        <div class="footer-col">
-          <h4>ACCOUNT</h4>
-          <a href="/profile">My Profile</a>
-          <a href="/wishlist">Wishlist</a>
-          <a href="/cart">Shopping Cart</a>
-        </div>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p>© <%= new Date().getFullYear() %> HypeHub Store. All rights reserved.</p>
-    </div>
-  </footer>
+    <%- include('partials/store-footer') %>
 
   <script src="/js/loader.js"></script>
   <script src="/js/main.js"></script>

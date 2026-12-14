@@ -2,6 +2,7 @@ const Wishlist = require("../../models/Wishlist")
 const Product = require("../../models/Product");
 const Variant = require("../../models/Variant");
 const cartService = require('./cartService')
+const offerService = require('./offerService')
 
 const isValidId = (id) => typeof id === "string" && /^[a-fA-F0-9]{24}$/.test(id);
 
@@ -22,6 +23,7 @@ const getWishlist = async (userId) => {
     }
 
 
+    const offersMap = await offerService.getActiveOffersMap();
     const detailedItems = [];
 
     for (const item of wishlist.items) {
@@ -37,7 +39,13 @@ const getWishlist = async (userId) => {
             continue;
         }
 
-        const activePrice = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+        const pricing = offerService.calculateBestOfferPricing({
+            regularPrice: variant.regularPrice,
+            salePrice: variant.salePrice,
+            productId: product._id,
+            categoryId: product.categoryId,
+            offersMap,
+        });
 
         const sizes = variant.sizes || [];
         const totalStock = sizes.reduce((sum, s) => sum + (s.quantity || 0), 0);
@@ -49,8 +57,9 @@ const getWishlist = async (userId) => {
             slug: product.slug,
             brandName: product.brandId ? product.brandId.name : '',
             color: variant.color,
-            price: activePrice,
-            regularPrice: variant.regularPrice,
+            price: pricing.price,
+            regularPrice: pricing.regularPrice,
+            appliedOffer: pricing.appliedOffer,
             image: variant.images && variant.images.length > 0 ? variant.images[0] : '/images/placeholder.jpg',
             sizes,
             totalStock,

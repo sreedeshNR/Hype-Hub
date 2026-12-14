@@ -102,6 +102,9 @@
                 <%= c.description ? ' — ' + c.description : '' %>
               </p>
               <div class="coupon-meta">
+                <% if (c.newUserOnly) { %>
+                  <span style="color: #4dabf7; font-weight: 700;">New Users Only</span> &middot;
+                <% } %>
                 Min. order: <%= c.minPurchase > 0 ? `₹${c.minPurchase}` : 'None' %>
                 &middot; Valid till <%= new Date(c.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
               </div>

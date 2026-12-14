@@ -126,6 +126,14 @@
             </div>
 
             <div class="coupon-field">
+              <label for="newUserOnly">USER ELIGIBILITY</label>
+              <select id="newUserOnly" name="newUserOnly">
+                <option value="false" <%= formData.newUserOnly !== 'true' ? 'selected' : '' %>>All Users</option>
+                <option value="true" <%= formData.newUserOnly === 'true' ? 'selected' : '' %>>New Users Only (First Order)</option>
+              </select>
+            </div>
+
+            <div class="coupon-field">
               <label for="description">DESCRIPTION</label>
               <input type="text" id="description" name="description" placeholder="e.g. 10% off above ₹1500" value="<%= formData.description || '' %>"/>
             </div>
@@ -144,6 +152,7 @@
             <tr>
               <th>CODE</th>
               <th>DISCOUNT</th>
+              <th>ELIGIBILITY</th>
               <th>MIN ORDER</th>
               <th>USAGE</th>
               <th>EXPIRY</th>
@@ -154,7 +163,7 @@
           <tbody>
             <% if (coupons.length === 0) { %>
               <tr>
-                <td colspan="7" class="empty-row">No coupons created yet. Add one above!</td>
+                <td colspan="8" class="empty-row">No coupons created yet. Add one above!</td>
               </tr>
             <% } else { %>
               <% coupons.forEach(c => { %>
@@ -176,6 +185,11 @@
                       ₹<%= c.discountValue %> OFF
                     <% } %>
                   </td>
+                  <td>
+                    <span class="status-badge" style="<%= c.newUserOnly ? 'background: rgba(77,171,247,0.14); color: #4dabf7;' : 'background: #222; color: #bbb;' %>">
+                      <%= c.newUserOnly ? 'New Users Only' : 'All Users' %>
+                    </span>
+                  </td>
                   <td><%= c.minPurchase > 0 ? `₹${c.minPurchase}` : 'None' %></td>
                   <td><%= c.usedCount %> / <%= c.usageLimit > 0 ? c.usageLimit : '∞' %></td>
                   <td><%= new Date(c.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></td>
@@ -195,7 +209,7 @@
                           <%= c.isActive ? 'Disable' : 'Enable' %>
                         </button>
                       </form>
-                      <form action="/admin/coupons/delete/<%= c._id %>" method="POST" style="display:inline;">
+                      <form action="/admin/coupons/delete/<%= c._id %>" method="POST" style="display:inline;" onsubmit="return confirm('Delete coupon <%= c.code %>? This cannot be undone.');">
                         <button type="submit" class="action-btn delete-btn" title="Delete Coupon">Delete</button>
                       </form>
                     </div>
@@ -210,5 +224,6 @@
   </div>
 
   <script src="/js/loader.js"></script>
+  <script src="/js/main.js"></script>
 </body>
 </html>

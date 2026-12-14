@@ -112,10 +112,44 @@
         </div>
 
       </div>
+
+      <!-- Referral Offer Card -->
+      <% if (user.referralCode) { %>
+        <div class="info-card" style="margin-top: 22px;">
+          <div class="info-card-header">
+            <h3>Invite Friends &amp; Earn Wallet Rewards</h3>
+            <span class="detail-pill active">₹200 You &middot; ₹100 Friend</span>
+          </div>
+          <div class="info-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+            <div class="info-field">
+              <label>YOUR REFERRAL CODE</label>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <div class="info-value" style="flex: 1; color: #ff6b35; letter-spacing: 1px;"><%= user.referralCode %></div>
+                <button type="button" class="quick-link-btn" style="flex: 0 0 auto; cursor: pointer;" onclick="copyRefText('<%= user.referralCode %>', this)">Copy</button>
+              </div>
+            </div>
+            <% if (typeof referralLink !== 'undefined' && referralLink) { %>
+              <div class="info-field">
+                <label>YOUR INVITE LINK (TOKEN URL)</label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <div class="info-value" style="flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= referralLink %></div>
+                  <button type="button" class="quick-link-btn" style="flex: 0 0 auto; cursor: pointer;" onclick="copyRefText('<%= referralLink %>', this)">Copy Link</button>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
     </div>
   </div>
 
   <script>
+    function copyRefText(text, btn) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    }
     const msg = document.getElementById("successMsg");
     if (msg) {
       setTimeout(() => {

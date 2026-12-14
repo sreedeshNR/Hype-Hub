@@ -100,6 +100,11 @@
                                             <% if (product.regularPrice > product.price) { %>
                                                 <span class="regular-price">₹<%= product.regularPrice %></span>
                                             <% } %>
+                                            <% if (product.appliedOffer) { %>
+                                                <span style="font-size: 10px; font-weight: 700; color: #44cc44; background: rgba(68,204,68,0.12); padding: 2px 6px; border-radius: 4px;">
+                                                    <%= product.appliedOffer.discountPercentage %>% OFF
+                                                </span>
+                                            <% } %>
                                         </div>
                                     </div>
                                 </a>

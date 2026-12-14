@@ -2,17 +2,19 @@ const Wishlist = require("../../models/Wishlist")
 const Cart = require('../../models/Cart');
 const Product = require('../../models/Product');
 const Variant = require('../../models/Variant');
+const offerService = require('./offerService');
 
 const MAX_QTY_PER_ITEM = 5;
 
 const getCart = async (userId) => {
     let cart = await Cart.findOne({ userId }).populate({
         path: 'items.productId',
-        select: 'productName slug isListed isDeleted'
+        select: 'productName slug isListed isDeleted categoryId'
     }).lean();
 
     if (!cart) return { items: [], cartTotal: 0 };
 
+    const offersMap = await offerService.getActiveOffersMap();
     let validItems = [];
     let cartTotal = 0;
 
@@ -26,10 +28,18 @@ const getCart = async (userId) => {
                 item.isDisabled = true;
                 item.errorMsg = "Product variant is unavailable";
             } else {
-                const activePrice = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+                const pricing = offerService.calculateBestOfferPricing({
+                    regularPrice: variant.regularPrice,
+                    salePrice: variant.salePrice,
+                    productId: item.productId._id,
+                    categoryId: item.productId.categoryId,
+                    offersMap,
+                });
+                const activePrice = pricing.price;
                 const sizeData = variant.sizes ? variant.sizes.find(s => s.size === item.size) : null;
 
                 item.price = activePrice;
+                item.appliedOffer = pricing.appliedOffer;
                 item.image = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
                 item.color = variant.color;
                 item.maxStock = sizeData ? sizeData.quantity : 0;

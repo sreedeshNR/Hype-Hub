@@ -136,13 +136,13 @@ const handleReturnRequest = async (req, res) => {
     const order = await adminOrderService.handleReturnRequest(id, itemId, action);
     req.session.adminSuccess =
       action === "approve"
-        ? `Return approved for ${order.orderId} and stock restored.`
+        ? `Return approved for ${order.orderId}, stock restored, and refund credited to customer wallet.`
         : `Return request rejected for ${order.orderId}.`;
 
-    return res.redirect("/admin/orders/returns");
+    req.session.save(() => res.redirect("/admin/orders/returns"));
   } catch (error) {
     req.session.adminError = error.message || "Could not process return request.";
-    return res.redirect("/admin/orders/returns");
+    req.session.save(() => res.redirect("/admin/orders/returns"));
   }
 };
 

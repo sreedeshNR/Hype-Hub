@@ -2,6 +2,7 @@ const Product = require('../../models/Product');
 const Variant = require('../../models/Variant');
 const Category = require('../../models/Category');
 const Brand = require('../../models/Brand');
+const offerService = require('./offerService');
 
 
 const getShopData = async (queryData) => {
@@ -28,12 +29,21 @@ const getShopData = async (queryData) => {
         .populate('brandId', 'name')
         .lean();
 
+    const offersMap = await offerService.getActiveOffersMap();
+
     let productsWithVariants = [];
     for (let product of products) {
         const variant = await Variant.findOne({ productId: product._id }).lean();
         
         if (variant) {
-            const price = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+            const pricing = offerService.calculateBestOfferPricing({
+                regularPrice: variant.regularPrice,
+                salePrice: variant.salePrice,
+                productId: product._id,
+                categoryId: product.categoryId,
+                offersMap,
+            });
+            const price = pricing.price;
             
             const min = minPrice ? Number(minPrice) : 0;
             const max = maxPrice ? Number(maxPrice) : Infinity;
@@ -42,7 +52,8 @@ const getShopData = async (queryData) => {
                 productsWithVariants.push({
                     ...product,
                     price: price,
-                    regularPrice: variant.regularPrice,
+                    regularPrice: pricing.regularPrice,
+                    appliedOffer: pricing.appliedOffer,
                     image: variant.images && variant.images.length > 0 ? variant.images[0] : '/images/placeholder.jpg',
                     sizes: variant.sizes || []
                 });
@@ -88,21 +99,29 @@ const getFeaturedProducts = async (limit = 6) => {
         .sort({ _id: -1 })
         .lean();
 
+    const offersMap = await offerService.getActiveOffersMap();
     const featured = [];
     for (const product of products) {
         if (featured.length >= limit) break;
         const variant = await Variant.findOne({ productId: product._id }).lean();
         if (!variant) continue;
 
-        const price = variant.salePrice > 0 ? variant.salePrice : variant.regularPrice;
+        const pricing = offerService.calculateBestOfferPricing({
+            regularPrice: variant.regularPrice,
+            salePrice: variant.salePrice,
+            productId: product._id,
+            categoryId: product.categoryId,
+            offersMap,
+        });
         const totalStock = Array.isArray(variant.sizes)
             ? variant.sizes.reduce((sum, s) => sum + (s.quantity || 0), 0)
             : 0;
 
         featured.push({
             ...product,
-            price,
-            regularPrice: variant.regularPrice,
+            price: pricing.price,
+            regularPrice: pricing.regularPrice,
+            appliedOffer: pricing.appliedOffer,
             image: variant.images && variant.images.length > 0 ? variant.images[0] : '/images/placeholder.jpg',
             totalStock
         });
@@ -139,13 +158,36 @@ const getProductDetails = async (slug) => {
         isDeleted: false
     }).limit(4).lean();
 
+    const offersMap = await offerService.getActiveOffersMap();
+    const mainPricing = offerService.calculateBestOfferPricing({
+        regularPrice: variant.regularPrice,
+        salePrice: variant.salePrice,
+        productId: product._id,
+        categoryId: product.categoryId,
+        offersMap,
+    });
+    const variantWithOffer = {
+        ...variant,
+        salePrice: mainPricing.price,
+        appliedOffer: mainPricing.appliedOffer,
+    };
+
     let relatedProducts = [];
     for (let relProd of relatedProductsRaw) {
         const relVariant = await Variant.findOne({ productId: relProd._id }).lean();
         if (relVariant) {
+            const relPricing = offerService.calculateBestOfferPricing({
+                regularPrice: relVariant.regularPrice,
+                salePrice: relVariant.salePrice,
+                productId: relProd._id,
+                categoryId: relProd.categoryId,
+                offersMap,
+            });
             relatedProducts.push({
                 ...relProd,
-                price: relVariant.salePrice > 0 ? relVariant.salePrice : relVariant.regularPrice,
+                price: relPricing.price,
+                regularPrice: relPricing.regularPrice,
+                appliedOffer: relPricing.appliedOffer,
                 image: relVariant.images && relVariant.images.length > 0 ? relVariant.images[0] : '/images/placeholder.jpg'
             });
         }
@@ -153,14 +195,22 @@ const getProductDetails = async (slug) => {
 
     return {
         product,
-        variant,
+        variant: variantWithOffer,
         totalStock,
         relatedProducts
     };
 };
 
+const getHomeCategories = async (limit = 4) => {
+    return await Category.find({ isActive: true, isDeleted: false })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean();
+};
+
 module.exports = {
     getShopData,
     getFeaturedProducts,
-    getProductDetails
+    getProductDetails,
+    getHomeCategories
 };

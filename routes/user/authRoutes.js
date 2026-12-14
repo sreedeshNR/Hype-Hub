@@ -3,6 +3,8 @@ const router = express.Router();
 const authController = require("../../controllers/user/authController");
 const { isLogin, isLogout } = require("../../middlewares/authMiddleware.js");
 const passport = require("passport");
+const referralService = require("../../services/user/referralService");
+const User = require("../../models/User");
 
 // Google Auth
 router.get("/auth/google",
@@ -22,6 +24,16 @@ router.get("/auth/google/callback",
           if (err) return next(err);
           res.redirect("/login");
         });
+      }
+
+      let userDoc = await referralService.ensureUserReferralFields(req.user._id);
+      if (req.session.pendingReferral && userDoc && !userDoc.referredBy && !userDoc.referralRewarded) {
+        const referrer = await referralService.findReferrerByCodeOrToken(req.session.pendingReferral);
+        if (referrer && String(referrer._id) !== String(userDoc._id)) {
+          await User.findByIdAndUpdate(userDoc._id, { referredBy: referrer._id });
+          await referralService.processReferralReward(userDoc._id);
+        }
+        req.session.pendingReferral = null;
       }
 
       req.session.user = {
